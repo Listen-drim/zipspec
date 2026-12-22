@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#ECE8E1">
+<title>집스펙 (ZIPSPEC) · 오산세교 84B 주방 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23111827'/%3E%3Cpath d='M8.5 23.5V13.2L16 8.5l7.5 4.7v10.3M12.8 23.5v-5.8h6.4v5.8' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ─────────────── 3D STAGE ─────────────── -->
+  <div id="stage">
+    <canvas id="gl" aria-label="주방 냉장고장 3D 미리보기"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div id="labels" aria-label="배치 칸 상태"></div>
+
+    <!-- 상단 브랜드 / 정직 고지 / 공유 -->
+    <header class="topbar">
+      <div class="topbar-l">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9.5L12 4l8 5.5V20"/><path d="M9 20v-6h6v6"/></svg>
+          </span>
+          <span class="brand-name">집스펙</span>
+          <span class="brand-en">ZIPSPEC</span>
+          <span class="brand-sep"></span>
+          <span class="brand-site">오산세교 힐데스하임 84B<em>주방 냉장고장 1벽면</em></span>
+        </div>
+        <div class="honesty" id="honestyChip">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+          <span>예시 치수 · 사전점검 실측 전</span>
+        </div>
+      </div>
+      <button class="share-btn" id="btnShare" type="button" aria-label="현재 배치 공유 링크와 요약 복사">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M8 7.5L12 3.5l4 4"/><path d="M5 13v5.5a1.5 1.5 0 001.5 1.5h11a1.5 1.5 0 001.5-1.5V13"/></svg>
+        <span>공유</span>
+      </button>
+    </header>
+
+    <!-- 카메라 프리셋 -->
+    <nav class="cam-pills" id="camPills" aria-label="카메라 시점"></nav>
+
+    <!-- 하단 좌측 힌트 (데스크톱) -->
+    <div class="orbit-hint" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
+      <span>드래그 회전 · 휠/핀치 확대 · 냉장고를 눌러 교체</span>
+    </div>
+  </div>
+
+  <!-- ─────────────── CONTROL PANEL (desktop: right rail / mobile: bottom dock) ─────────────── -->
+  <aside class="panel" id="panel">
+    <div class="p-options">
+      <div class="p-kicker">배치 옵션 <i>3종</i></div>
+      <div class="opts" id="opts" role="tablist" aria-label="배치 옵션"></div>
+    </div>
+
+    <div class="p-bays">
+      <div class="bays" id="bayChips" role="tablist" aria-label="배치 칸"></div>
+    </div>
+
+    <div class="p-prod">
+      <div class="prod-row">
+        <div class="prod-main">
+          <div class="prod-name" id="prodName">—</div>
+          <div class="prod-meta" id="prodMeta">—</div>
+        </div>
+        <span class="status-badge" id="statusBadge">—</span>
+      </div>
+
+      <div class="finish-row" id="finishRow" aria-label="패널 색상"></div>
+      <div class="clear-rows" id="clearRows"></div>
+      <div class="clear-line" id="clearLine"></div>
+    </div>
+
+    <div class="p-actions">
+      <button class="btn primary" id="btnSearch" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+        <span>가전 검색/교체</span>
+      </button>
+      <button class="btn" id="btnDoor" type="button">
+        <svg class="ic-door" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M5 12h14"/><path d="M12 3.5v17"/></svg>
+        <span id="btnDoorTxt">문 열기</span>
+      </button>
+      <button class="btn" id="btnMeasure" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 15.5l12-12 5 5-12 12z"/><path d="M7.5 11.5l2 2M10.5 8.5l2 2M13.5 5.5l2 2"/></svg>
+        <span>실측값 수정</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ─────────────── SHEETS ─────────────── -->
+  <div class="scrim" id="scrim"></div>
+
+  <!-- 가전 검색/교체 -->
+  <section class="sheet" id="searchSheet" aria-hidden="true" aria-label="가전 검색 및 교체">
+    <div class="sheet-grab"></div>
+    <header class="sheet-head">
+      <div>
+        <h2>가전 검색 · 교체</h2>
+        <p id="searchSub">칸 1 · 960 × 720 × 1900 mm</p>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+      <input id="searchInput" type="search" inputmode="search" autocomplete="off" placeholder="모델명·키워드 검색 (예: 키친핏, 4도어, 김치)">
+    </div>
+
+    <div class="chips" id="searchChips"></div>
+    <div class="plist" id="plist"></div>
+    <footer class="sheet-note">대표 규격 예시 · 실제 제품 치수는 제조사 사양과 다를 수 있어요</footer>
+  </section>
+
+  <!-- 실측값 수정 -->
+  <section class="sheet" id="measureSheet" aria-hidden="true" aria-label="실측값 수정">
+    <div class="sheet-grab"></div>
+    <header class="sheet-head">
+      <div>
+        <h2>실측값 수정</h2>
+        <p id="measureSub">칸 1 · 사전점검 때 줄자로 잰 값을 넣어 보세요</p>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="m-grid">
+      <div class="stepper" data-field="w">
+        <label>가로 <span>W</span></label>
+        <div class="step-box">
+          <button type="button" class="step-btn" data-delta="-10" aria-label="가로 10mm 줄이기">−</button>
+          <div class="step-val"><input id="inW" type="number" inputmode="numeric" step="1"><em>mm</em></div>
+          <button type="button" class="step-btn" data-delta="10" aria-label="가로 10mm 늘리기">+</button>
+        </div>
+      </div>
+      <div class="stepper" data-field="d">
+        <label>깊이 <span>D</span></label>
+        <div class="step-box">
+          <button type="button" class="step-btn" data-delta="-10" aria-label="깊이 10mm 줄이기">−</button>
+          <div class="step-val"><input id="inD" type="number" inputmode="numeric" step="1"><em>mm</em></div>
+          <button type="button" class="step-btn" data-delta="10" aria-label="깊이 10mm 늘리기">+</button>
+        </div>
+      </div>
+      <div class="stepper" data-field="h">
+        <label>높이 <span>H</span></label>
+        <div class="step-box">
+          <button type="button" class="step-btn" data-delta="-10" aria-label="높이 10mm 줄이기">−</button>
+          <div class="step-val"><input id="inH" type="number" inputmode="numeric" step="1"><em>mm</em></div>
+          <button type="button" class="step-btn" data-delta="10" aria-label="높이 10mm 늘리기">+</button>
+        </div>
+      </div>
+    </div>
+
+    <label class="toggle-row" for="outletChk">
+      <div class="tr-txt">
+        <b>뒷벽 콘센트 있음</b>
+        <small>콘센트·몰딩만큼 실효 깊이 <strong>−20mm</strong></small>
+      </div>
+      <input type="checkbox" id="outletChk">
+      <span class="switch" aria-hidden="true"></span>
+    </label>
+
+    <div class="m-result" id="mResult"></div>
+
+    <div class="m-actions">
+      <button class="btn ghost" id="btnResetMeasure" type="button">기본값으로</button>
+      <button class="btn primary" type="button" data-close>적용</button>
+    </div>
+  </section>
+
+  <!-- 토스트 -->
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="./data.js"></script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
