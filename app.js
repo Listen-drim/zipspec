@@ -2253,10 +2253,10 @@ function applyUrlState(q0) {
    ② GOOGLE_FORM_URL     예: 'https://docs.google.com/forms/d/e/1FAIpQL…/viewform'
    ③ GOOGLE_FORM_ENTRY_TYPE / GOOGLE_FORM_ENTRY_MEMO: 사전채움 항목 entry ID */
 const ZIPSEC_CONFIG = {
-  GA4_MEASUREMENT_ID: '',
-  GOOGLE_FORM_URL: '',
-  GOOGLE_FORM_ENTRY_TYPE: '',
-  GOOGLE_FORM_ENTRY_MEMO: '',
+  GA4_MEASUREMENT_ID: 'G-4D7E79Q81X',
+  GOOGLE_FORM_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSeycGrYZgZ9DYYvqqjoxZFhIr1-Bda5fBI7vFPJvoDidv7kkA/viewform',
+  GOOGLE_FORM_ENTRY_TYPE: 'entry.576270004',
+  GOOGLE_FORM_ENTRY_MEMO: 'entry.1484972907',
 };
 
 function initAnalytics() {
