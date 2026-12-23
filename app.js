@@ -850,9 +850,10 @@ function buildNorthCounter(parent, W, fz, M) {
    오른쪽 tall 수납장은 실제 84B 도면에 없어 제거 — 오른쪽은 buildRoom 의 연속 평벽이다. */
 function bayTopY(bi) { return Math.min(bays()[bi].h * MM + 0.008, DOOR_TOP - 0.14); }
 
-function buildWall(parent, W, fz, M) {
+function buildWall(parent, W, fz, M, startX) {
   const bs = bays();
-  let x = wallStartX(W);   // 다용도실 문 + 평벽 패널 오른쪽에서 시작
+  // v3.2: 오산세교 84B는 기존처럼 W에서 계산하고, 영통자이 84A는 자기 씬의 알코브 왼끝을 넘긴다
+  let x = (typeof startX === 'number') ? startX : wallStartX(W);   // 다용도실 문 + 평벽 패널 오른쪽에서 시작
   const bayW = (i) => bs[i].w * MM;
 
   const topCab = (bi, bx) => {
@@ -1516,7 +1517,226 @@ function buildFridge(prod, finishId) {
   };
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   씬 프로필: 영통자이 센트럴파크 84A 전용 주방 (v3.2 · 2026-12-23)
+   원본 도면(청약홈 109A㎡ 확장A형 = 84A · 전용 84.92㎡) 평면 스크린샷을 픽셀로 실측해 만든 전용 씬.
+   오산세교 84B 씬(buildRoom/buildCorridor)과 코드·좌표를 공유하지 않는다.
+   · 1px = 11.76mm (냉장고장 패널 폭 140px = 1,646mm 기준 · 실측 전 · 예시 치수)
+   · 카메라: 식당(서쪽)에서 냉장고장(동쪽 벽면) 정면을 바라봄 → 화면 왼쪽 = 북, 오른쪽 = 남
+   · 냉장고장: 동측 벽면 한 면(x −823..+823 = 1,646mm), 정면이 서쪽(식당·거실)을 향한다
+   · 왼쪽(북): 다용도실 문(북측 문틀 힌지, 다용도실 안쪽으로 열림) — 도면처럼 알코브 바로 왼쪽
+   · 주방: 북측 벽(왼쪽 벽) 싱크대 2.16m + 서측 벽(알파룸 벽) 인덕션 조리대 + 남측 회귀(펜인슐라) = ㄷ자 주방
+   · 오른쪽(남): 안방 문(북측 문틀 힌지, 안방 안쪽으로 열림) + 안방 서측 벽
+     — 오산세교 84B의 '오른쪽 열린 복도 · 욕실1 문'은 84A 도면에 없다 (욕실2·파우더룸·안방은 벽 뒤 동측)
+   · 주방 남쪽은 벽 없이 거실로 열림
+   ═══════════════════════════════════════════════════════════════════════════ */
+const YT84A = {
+  alcoveHalf: 0.823,          // 1,646 / 2
+  leftWallX: -2.123,          // 북측 벽(왼쪽 벽) — 알코브 왼끝에서 1.30m (기둥 90 + 문 600 + 벽 610)
+  rightEndX: 2.55,            // 안방 서측 벽 오른쪽 끝(장면 오른쪽 경계)
+  wallT: 0.05,
+  utilDoor: { x0: -1.517, x1: -0.917, top: 2.10 },   // 폭 600 · 북측 문틀 힌지
+  bedDoor:  { x0: 0.941,  x1: 1.501,  top: 2.10 },   // 폭 560 · 북측 문틀 힌지
+  utilRoom: { southX: -0.941, zBack: -1.52 },
+  bedRoom:  { northX: 0.823,  zBack: -1.50 },
+  northCounter: { z1: 2.155, depth: 0.60, top: 0.906 },
+  sink:    { z0: 0.93, z1: 1.33, x0: -2.04, x1: -1.68 },
+  drain:   { z0: 1.40, z1: 1.68 },
+  winKitchen: { z0: 1.19, z1: 2.06, y0: 1.05, y1: 2.15 },
+  winUtil:    { z0: -0.16, z1: -0.76, y0: 1.05, y1: 2.15 },
+  shaft:   { x0: -2.123, x1: -1.67, z0: -0.82, z1: -1.48 },
+  westCounter: { x0: -2.123, x1: -0.176, z0: 2.155, z1: 2.743 },
+  peninsula:   { x0: -0.565, x1: -0.176, z0: 1.414, z1: 2.155 },
+  cooktop: { x0: -1.294, x1: -0.823, z0: 2.19, z1: 2.48 },
+};
+const YT84A_W = YT84A.rightEndX - YT84A.leftWallX;            // 4.673m
+
+/* 영통자이 84A 방 + 동측 벽면(z=0) + 문 2개 + ㄷ자 주방 조리대 */
+function buildYT84ARoom(parent, fz, M) {
+  const H = CEIL_H, C = YT84A, WT = C.wallT;
+  const lx = C.leftWallX, rx = C.rightEndX;
+  const topY = C.northCounter.top;
+  const matUtilFloor = new THREE.MeshStandardMaterial({ color: '#D7D4CE', roughness: 0.92 });
+  const matUtilWall = new THREE.MeshStandardMaterial({ color: '#E4E1DA', roughness: 0.94 });
+  const matBedFloor = new THREE.MeshStandardMaterial({ color: '#D2C2A4', roughness: 0.86 });
+  const matGlow = new THREE.MeshBasicMaterial({ color: '#FFFDF7', toneMapped: false });
+
+  /* ── 바닥(강마루) · 천장(2,300) ── */
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), M.floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 3.0); floor.receiveShadow = true; parent.add(floor);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), M.ceil);
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H, 3.0); parent.add(ceil);
+
+  /* ── 동측(뒤) 벽면 z = 0 — 두께 50mm 는 뒤(−z)로 ── */
+  const wallZ0 = (x0, x1, y0, y1, z = -WT / 2, t = WT, mat = M.wallMatte) =>
+    addBox(parent, x1 - x0, y1 - y0, t, mat, (x0 + x1) / 2, (y0 + y1) / 2, z, { cast: false });
+  wallZ0(lx, C.utilDoor.x0, 0, H);                          // 왼쪽 벽 코너 ~ 다용도실 문
+  wallZ0(C.utilDoor.x0, C.utilDoor.x1, C.utilDoor.top, H);  // 다용도실 문 상부 린텔
+  wallZ0(C.utilDoor.x1, C.bedDoor.x0, 0, H);               // 다용도실 문 ~ 안방 문 (알코브 뒤)
+  wallZ0(C.bedDoor.x0, C.bedDoor.x1, C.bedDoor.top, H);     // 안방 문 상부 린텔
+  wallZ0(C.bedDoor.x1, rx, 0, H);                          // 안방 서측 벽 — 오른쪽은 열린 복도가 아니라 벽이다
+
+  /* ── 북측(왼쪽) 벽 x = leftWallX: z = 다용도실 뒤 ~ 서측 조리대 끝(2.743) ── */
+  const zWallEnd = C.westCounter.z1;
+  addBox(parent, WT, H, zWallEnd - C.utilRoom.zBack, M.wallMatte, lx - WT / 2, H / 2, (zWallEnd + C.utilRoom.zBack) / 2, { cast: false });
+  addBox(parent, 0.014, 0.09, zWallEnd, M.trim, lx + 0.007, 0.045, zWallEnd / 2, { cast: false });
+
+  /* 왼쪽 벽 창 (밝은 주광 패널 + 화이트 창틀) */
+  const winOnLeft = (w) => {
+    const zc = (w.z0 + w.z1) / 2, yc = (w.y0 + w.y1) / 2, wz = Math.abs(w.z1 - w.z0), wy = w.y1 - w.y0;
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(wz, wy), matGlow);
+    pane.rotation.y = Math.PI / 2;
+    pane.position.set(lx + 0.002, yc, zc);
+    parent.add(pane);
+    const ft = 0.045, fd = 0.06, fx = lx + fd / 2 - 0.01;
+    addBox(parent, fd, ft, wz + ft * 2, M.trim, fx, w.y1 + ft / 2, zc, { cast: false });
+    addBox(parent, fd, ft, wz + ft * 2, M.trim, fx, w.y0 - ft / 2, zc, { cast: false });
+    addBox(parent, fd, wy + ft * 2, ft, M.trim, fx, yc, w.z1 + ft / 2, { cast: false });
+    addBox(parent, fd, wy + ft * 2, ft, M.trim, fx, yc, w.z0 - ft / 2, { cast: false });
+    addBox(parent, fd * 0.7, wy, 0.035, M.trim, fx, yc, zc, { cast: false });
+  };
+  winOnLeft(C.winKitchen);
+  winOnLeft(C.winUtil);
+
+  /* ── 다용도실 (냉장고장 왼쪽 · 문 뒤) ── */
+  {
+    const u = C.utilRoom, wX = u.southX - lx, dZ = -u.zBack;
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(wX, dZ), matUtilFloor);
+    f.rotation.x = -Math.PI / 2; f.position.set((lx + u.southX) / 2, 0.002, u.zBack / 2); parent.add(f);
+    addBox(parent, WT, H, dZ, matUtilWall, u.southX + WT / 2, H / 2, u.zBack / 2, { cast: false });
+    addBox(parent, wX + WT, H, WT, matUtilWall, (lx + u.southX) / 2, H / 2, u.zBack - WT / 2, { cast: false });
+    // 도면의 X 표시 덕트 샤프트 (안쪽 모서리)
+    const sh = C.shaft;
+    addBox(parent, sh.x1 - sh.x0, H, sh.z0 - sh.z1, matUtilWall, (sh.x0 + sh.x1) / 2, H / 2, (sh.z0 + sh.z1) / 2, { cast: false });
+    const pl = new THREE.PointLight('#FFF1DC', 1.5, 3.2, 2);
+    pl.position.set((lx + u.southX) / 2, 2.0, u.zBack / 2); parent.add(pl);
+  }
+
+  /* ── 안방 (안방 문 뒤 · 안방 북벽 x = 0.823 / 안방 서측 벽은 위 wallZ0) ── */
+  {
+    const b = C.bedRoom, wX = rx - b.northX, dZ = -b.zBack;
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(wX, dZ), matBedFloor);
+    f.rotation.x = -Math.PI / 2; f.position.set((b.northX + rx) / 2, 0.002, b.zBack / 2); parent.add(f);
+    addBox(parent, WT, H, dZ, matUtilWall, b.northX + WT / 2, H / 2, b.zBack / 2, { cast: false });
+    addBox(parent, wX + WT, H, WT, matUtilWall, (b.northX + rx) / 2, H / 2, b.zBack - WT / 2, { cast: false });
+    addBox(parent, WT, H, dZ, matUtilWall, rx - WT / 2, H / 2, b.zBack / 2, { cast: false });
+    const pl = new THREE.PointLight('#FFE9CC', 1.4, 3.4, 2);
+    pl.position.set((b.northX + rx) / 2, 2.0, b.zBack / 2); parent.add(pl);
+  }
+
+  /* ── 문틀 · 열린 문짝 (힌지 = 북측 문틀, 안쪽(−z)으로 열림) ── */
+  const doorSet = (d, leafW, angleDeg) => {
+    const fT = 0.055, leafH = d.top - 0.055;
+    addBox(parent, fT, d.top + fT, WT + 0.04, M.trim, d.x0 - fT / 2 + 0.008, (d.top + fT) / 2, -WT / 2, { cast: false });
+    addBox(parent, fT, d.top + fT, WT + 0.04, M.trim, d.x1 + fT / 2 - 0.008, (d.top + fT) / 2, -WT / 2, { cast: false });
+    addBox(parent, d.x1 - d.x0 + fT * 2, fT, WT + 0.04, M.trim, (d.x0 + d.x1) / 2, d.top + fT / 2 - 0.004, -WT / 2, { cast: false });
+    addBox(parent, fT, d.top + fT, 0.016, M.trim, d.x0 - fT / 2 + 0.008, (d.top + fT) / 2, 0.008, { cast: false });
+    addBox(parent, fT, d.top + fT, 0.016, M.trim, d.x1 + fT / 2 - 0.008, (d.top + fT) / 2, 0.008, { cast: false });
+    addBox(parent, d.x1 - d.x0 + fT * 2, fT, 0.016, M.trim, (d.x0 + d.x1) / 2, d.top + fT / 2 - 0.004, 0.008, { cast: false });
+    const g = new THREE.Group();
+    g.position.set(d.x0 + 0.012, 0, -0.045);
+    g.rotation.y = THREE.MathUtils.degToRad(angleDeg);
+    parent.add(g);
+    addBox(g, leafW, leafH, 0.038, M.doorLeaf, leafW / 2, leafH / 2 + 0.008, 0);
+    addBox(g, 0.02, 0.11, 0.06, M.steelDark, leafW - 0.075, 1.02, 0.045, { cast: false });
+  };
+  doorSet(C.utilDoor, C.utilDoor.x1 - C.utilDoor.x0 - 0.02, 82);
+  doorSet(C.bedDoor, C.bedDoor.x1 - C.bedDoor.x0 - 0.02, 84);
+
+  /* ── 북측 벽(왼쪽) 싱크대 조리대: x = 왼쪽 벽 ~ +0.60m, z = 0 ~ 2.155 ── */
+  {
+    const D = C.northCounter.depth, zLen = C.northCounter.z1;
+    addBox(parent, D, 0.038, zLen, M.quartz, lx + D / 2, topY - 0.019, zLen / 2);
+    addBox(parent, D - 0.04, 0.80, zLen, M.cabSide, lx + (D - 0.04) / 2, 0.47, zLen / 2);
+    addBox(parent, D - 0.10, 0.075, zLen, M.toe, lx + (D - 0.10) / 2, 0.0375, zLen / 2, { cast: false });
+    addBox(parent, 0.004, 0.008, zLen, M.dark, lx + D - 0.042, topY - 0.042, zLen / 2, { cast: false, receive: false });
+    const fx = lx + D - 0.04;
+    const panel = (za, zb, ya, yb) => {
+      const t = 0.019;
+      addBox(parent, 0.004, yb - ya, zb - za, M.dark, fx - t - 0.002, (ya + yb) / 2, (za + zb) / 2, { cast: false, receive: false });
+      addBox(parent, t, yb - ya - 0.008, zb - za - 0.008, M.cab, fx - t / 2, (ya + yb) / 2, (za + zb) / 2, { cast: false });
+    };
+    const mods = [[0.0, 0.55], [0.55, 1.15], [1.15, 1.75], [1.75, 2.155]];
+    mods.forEach(([a, b], i) => {
+      if (i === 2) { panel(a + 0.003, b - 0.003, 0.62, 0.855); panel(a + 0.003, b - 0.003, 0.32, 0.615); panel(a + 0.003, b - 0.003, 0.085, 0.315); }
+      else panel(a + 0.003, b - 0.003, 0.085, 0.855);
+    });
+    // 싱크 (작은 웜-스틸 볼 + 배수대 + 수전)
+    const sk = C.sink, scx = (sk.x0 + sk.x1) / 2, scz = (sk.z0 + sk.z1) / 2;
+    addBox(parent, 0.42, 0.006, 0.46, M.steel, scx, topY + 0.003, scz, { cast: false });
+    addBox(parent, 0.34, 0.004, 0.38, M.steelDark, scx, topY + 0.0075, scz, { cast: false });
+    addBox(parent, 0.06, 0.004, 0.06, M.dark, scx, topY + 0.0092, scz, { cast: false, receive: false });
+    const dr = C.drain;
+    for (let k = 0; k < 5; k++) addBox(parent, 0.34, 0.003, 0.012, M.steel, scx, topY + 0.0015, dr.z0 + 0.05 + k * 0.05, { cast: false });
+    const fpx = sk.x0 + 0.02, fpz = scz;
+    const fbase = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.05, 16), M.steel);
+    fbase.position.set(fpx, topY + 0.025, fpz); parent.add(fbase);
+    const fneck = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.30, 16), M.steel);
+    fneck.position.set(fpx, topY + 0.20, fpz); parent.add(fneck);
+    const farm = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.02, 0.02), M.steel);
+    farm.position.set(fpx + 0.09, topY + 0.345, fpz); parent.add(farm);
+    const ftip = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.07, 12), M.steel);
+    ftip.position.set(fpx + 0.185, topY + 0.315, fpz); parent.add(ftip);
+  }
+
+  /* ── 서측 벽(알파룸 벽) 조리대 + 남측 회귀(펜인슐라) = ㄷ자 주방 ── */
+  {
+    const wc = C.westCounter, pen = C.peninsula;
+    addBox(parent, wc.x1 - wc.x0, 0.038, wc.z1 - wc.z0, M.quartz, (wc.x0 + wc.x1) / 2, topY - 0.019, (wc.z0 + wc.z1) / 2);
+    addBox(parent, wc.x1 - wc.x0, 0.80, wc.z1 - wc.z0 - 0.04, M.cabSide, (wc.x0 + wc.x1) / 2, 0.47, (wc.z0 + wc.z1) / 2 + 0.02);
+    addBox(parent, wc.x1 - wc.x0, 0.075, wc.z1 - wc.z0 - 0.10, M.toe, (wc.x0 + wc.x1) / 2, 0.0375, (wc.z0 + wc.z1) / 2 + 0.05, { cast: false });
+    // 서측 조리대 도어 (앞면 z = wc.z0 + 0.04) — 북측 조리대와 만나는 모서리(x<-1.523)는 생략
+    const wfz = wc.z0 + 0.04;
+    const wpan = (xa, xb, ya, yb) => {
+      const t = 0.019;
+      addBox(parent, xb - xa, yb - ya, 0.004, M.dark, (xa + xb) / 2, (ya + yb) / 2, wfz - t - 0.002, { cast: false, receive: false });
+      addBox(parent, xb - xa - 0.008, yb - ya - 0.008, t, M.cab, (xa + xb) / 2, (ya + yb) / 2, wfz - t / 2, { cast: false });
+    };
+    [[-1.523, -0.85], [-0.85, -0.176]].forEach(([a, b]) => wpan(a + 0.003, b - 0.003, 0.085, 0.855));
+    // 남측 회귀(펜인슐라)
+    addBox(parent, pen.x1 - pen.x0, 0.038, pen.z1 - pen.z0, M.quartz, (pen.x0 + pen.x1) / 2, topY - 0.019, (pen.z0 + pen.z1) / 2);
+    addBox(parent, pen.x1 - pen.x0 - 0.02, 0.80, pen.z1 - pen.z0 - 0.04, M.cabSide, (pen.x0 + pen.x1) / 2 + 0.01, 0.47, (pen.z0 + pen.z1) / 2 + 0.02);
+    addBox(parent, pen.x1 - pen.x0 - 0.08, 0.075, pen.z1 - pen.z0 - 0.10, M.toe, (pen.x0 + pen.x1) / 2 + 0.01, 0.0375, (pen.z0 + pen.z1) / 2 + 0.05, { cast: false });
+    const pfz = pen.z0 + 0.04;
+    addBox(parent, pen.x1 - pen.x0 - 0.02, 0.77, 0.004, M.dark, (pen.x0 + pen.x1) / 2, 0.47, pfz - 0.021, { cast: false, receive: false });
+    addBox(parent, pen.x1 - pen.x0 - 0.028, 0.762, 0.019, M.cab, (pen.x0 + pen.x1) / 2, 0.47, pfz - 0.0095, { cast: false });
+    // 펜인슐라 +x(거실 쪽) 끝면 도어
+    addBox(parent, 0.004, 0.77, 0.60, M.dark, pen.x1 - 0.022, 0.47, (pen.z0 + pen.z1) / 2 + 0.03, { cast: false, receive: false });
+    addBox(parent, 0.019, 0.762, 0.592, M.cab, pen.x1 - 0.0095, 0.47, (pen.z0 + pen.z1) / 2 + 0.03, { cast: false });
+    // 인덕션 (2버너 도미노 · 도면의 검은 쿡탑)
+    const ct = C.cooktop, ccx = (ct.x0 + ct.x1) / 2, ccz = (ct.z0 + ct.z1) / 2;
+    addBox(parent, ct.x1 - ct.x0, 0.008, ct.z1 - ct.z0, M.blackGlass, ccx, topY + 0.004, ccz, { cast: false });
+    for (const bx of [ccx - (ct.x1 - ct.x0) / 4 + 0.01, ccx + (ct.x1 - ct.x0) / 4 - 0.01]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.006, 8, 32), M.steelDark);
+      ring.rotation.x = -Math.PI / 2; ring.position.set(bx, topY + 0.0085, ccz); parent.add(ring);
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.040, 0.004, 8, 24), M.steelDark);
+      ring2.rotation.x = -Math.PI / 2; ring2.position.set(bx, topY + 0.0085, ccz); parent.add(ring2);
+    }
+  }
+
+  /* ── 천장 선형 조명 · 스폿 ── */
+  addBox(parent, 0.06, 0.006, 1.7, M.ceilTrim, 0.05, H - 0.003, 1.25, { cast: false, receive: false });
+  addBox(parent, 0.03, 0.004, 1.55, M.led, 0.05, H - 0.007, 1.25, { cast: false, receive: false });
+  for (const dx of [-0.52, 0.0, 0.52]) {
+    const sp = new THREE.SpotLight('#FFEBD0', 4.6, 5.0, 0.74, 0.92, 2);
+    sp.position.set(dx, H - 0.02, fz + 0.62);
+    sp.target.position.set(dx, 0.6, fz - 0.02);
+    parent.add(sp, sp.target);
+  }
+  for (const dz2 of [0.7, 1.7]) {
+    const sp = new THREE.SpotLight('#FFF0DA', 4.2, 4.2, 0.85, 0.92, 2);
+    sp.position.set(lx + 0.75, H - 0.02, dz2);
+    sp.target.position.set(lx + 0.35, 0.95, dz2);
+    parent.add(sp, sp.target);
+  }
+  const spW = new THREE.SpotLight('#FFF0DA', 3.4, 4.0, 0.85, 0.92, 2);
+  spW.position.set(-0.9, H - 0.02, 2.45);
+  spW.target.position.set(-0.9, 0.9, 2.35);
+  parent.add(spW, spW.target);
+}
+
 /* ─────────────── BUILD ORCHESTRATION ─────────────── */
+let builtProfile = null;
 function build() {
   clearGroup(dynamic);
   doorPivots = [];
@@ -1527,13 +1747,20 @@ function build() {
   const bs = bays();
   normalizeBayDims();
   state.activeBay = clamp(state.activeBay, 0, bs.length - 1);
-  const W = roomWidthMm() * MM;
   const fz = layoutDef().frontZ * MM;
   const M = makeMaterials();
+  const prof = sceneProfile();
 
-  buildRoom(dynamic, W, fz, M);
-  buildWall(dynamic, W, fz, M);
+  if (prof === 'yeongtong-84a') {
+    buildYT84ARoom(dynamic, fz, M);
+    buildWall(dynamic, YT84A_W, fz, M, -YT84A.alcoveHalf);
+  } else if (prof === 'osan-84b') {
+    const W = roomWidthMm() * MM;
+    buildRoom(dynamic, W, fz, M);
+    buildWall(dynamic, W, fz, M);
+  }
   dynamic.updateMatrixWorld(true);
+  builtProfile = prof;
 
   applyDoorValue(doorTween.v);
   needsRender = true;
@@ -1583,6 +1810,7 @@ let camTween = { active: false };
 function applyPreset(name, instant = false) {
   state.preset = name;
   userOrbited = false;
+  if (sceneProfile() === 'yeongtong-84a') { applyPresetYT84A(name, instant); return; }
   const W = roomWidthMm() * MM;
   // v3.0: 옵션을 바꿔도 카메라·구도가 1mm도 움직이지 않도록 기준 깊이는 키친핏 720mm 고정
   const fz = LAYOUT.kitchenfit.frontZ * MM;
@@ -1607,6 +1835,62 @@ function applyPreset(name, instant = false) {
   }
   dir.normalize();
   const dist = clamp(distBase * k, 1.9, 7.05);
+  controls.maxDistance = 7.2;
+  controls.minPolarAngle = 1.39;
+  const pos = target.clone().addScaledVector(dir, dist);
+
+  if (instant) {
+    camTween.active = false;
+    camera.position.copy(pos);
+    controls.target.copy(target);
+    controls.update();
+    needsRender = true;
+  } else {
+    camTween = {
+      active: true, t0: performance.now(), dur: 650,
+      fromP: camera.position.clone(), toP: pos,
+      fromT: controls.target.clone(), toT: target,
+    };
+  }
+  renderCamPills();
+  syncUrl();
+}
+
+/* v3.2 — 영통자이 84A 전용 카메라 (식당 쪽에서 냉장고장 벽면을 바라보는 구도) */
+function applyPresetYT84A(name, instant = false) {
+  const fz = LAYOUT.kitchenfit.frontZ * MM;
+  const Wpx = stage.clientWidth || 1280, Hpx = stage.clientHeight || 800;
+  const mob = isMobileMQ.matches;
+  const railPx = mob ? 0 : 372;
+  const aspectEff = Math.max(0.4, (Wpx - railPx) / Hpx);
+  const t = Math.tan((camera.fov * Math.PI) / 360);
+  const W = YT84A_W;
+  let fitW = W * 0.94;
+  // 모바일(세로): 냉장고장(1,646) + 왼쪽 다용도실 문 + 오른쪽 안방 문이 모두 들어오는 폭(3.30m)까지 당겨서 본다
+  if (mob) fitW = Math.max(3.30, W * 0.72);
+  else if (aspectEff < 0.95) fitW = Math.min(fitW, 2.95);
+  const distBase = Math.max(3.0 / 2 / t, fitW / 2 / (t * aspectEff));
+
+  let dir, target = new THREE.Vector3(), k = 1;
+  if (name === 'front') {
+    // 정면: 식당 쪽에서 냉장고장 벽면을 바라봄 — 왼쪽 다용도실 문·오른쪽 안방 문이 함께 보이고,
+    // 앞쪽 서측 조리대·펜인슐라(0.9m)가 왼쪽 시야를 가리지 않도록 살짝 높은 시점
+    dir = new THREE.Vector3(0.04, 0.30, 1); target.set(0.0, 1.08, fz - 0.42); k = 1.0;
+  } else if (name === 'diag') {
+    dir = new THREE.Vector3(0.48, 0.25, 0.84); target.set(0.06, 1.10, fz - 0.47); k = 1.03;
+  } else {
+    dir = new THREE.Vector3(0.84, 0.13, 0.53); target.set(0.10, 1.04, fz - 0.52); k = 1.0;
+  }
+  dir.normalize();
+  const dist = clamp(distBase * k, 1.9, 11.6);
+  controls.maxDistance = 12.0;
+  controls.minPolarAngle = 1.20;   // 84A: 앞쪽 ㄷ자 조리대(0.9m) 위로 내려다보는 시점 허용 (≈최대 21° 상향 시점)
+  controls.maxDistance = 12.0;
+  // 데스크톱: 오른쪽 372px 레일에 가리지 않도록 시선 중심을 보이는 영역 가운데로 옮긴다
+  if (!mob && railPx > 0 && (Wpx - railPx) > 120) {
+    const viewW = 2 * dist * t * (Wpx / Hpx);
+    target.x -= (railPx / 2) * (viewW / Wpx);
+  }
   const pos = target.clone().addScaledVector(dir, dist);
 
   if (instant) {
@@ -2194,6 +2478,16 @@ function frame(now) {
 let activeScreen = '';
 const OSAN_KITCHEN_ROUTE = '#/kitchen/osan-hildesheim/84B';
 const kitchenCtx = { complexId: 'osan-hildesheim', typeCode: '84B' };
+/* v3.2 — 단지·타입별 전용 3D 씬 프로필. 다른 단지의 3D 씬을 재사용하지 않는다.
+     'osan-84b'      : 오산세교 힐데스하임 84B — 북측 조리대(왼쪽 벽) + 다용도실 문 + 동측 일자 냉장고장 + 오른쪽 열린 복도(욕실1 문)
+     'yeongtong-84a' : 영통자이 센트럴파크 84A — ㄷ자 주방(북측 싱크대·서측 인덕션) + 동측 냉장고장 + 왼쪽 다용도실 문 + 오른쪽 안방 문 */
+const KITCHEN_SCENE = {
+  'osan-hildesheim:84B': 'osan-84b',
+  'yeongtong-xi:84A': 'yeongtong-84a',
+};
+function sceneProfile() {
+  return KITCHEN_SCENE[`${kitchenCtx.complexId}:${kitchenCtx.typeCode}`] || null;
+}
 function planHash(complexId, typeCode) { return `#/plan/${complexId}/${typeCode}`; }
 function kitchenHash(complexId, typeCode) { return `#/kitchen/${complexId}/${typeCode}`; }
 function complexById(id) { return D.complexes.find((c) => c.id === id) || null; }
@@ -2206,7 +2500,7 @@ function kitchenSite() {
     typeCode: kitchenCtx.typeCode,
     isOsan,
     honesty: isOsan ? D.site.honesty : ((c && c.honesty) || '실측 전 · 예시 치수'),
-    honestyLong: isOsan ? D.site.honesty : '실측 전 · 예시 치수 (오산세교 힐데스하임 공식 치수 기준 예시값 · 영통자이 공식 옵션 아님)',
+    honestyLong: isOsan ? D.site.honesty : '실측 전 · 예시 치수 (영통자이 84A 원본 도면 비례 기준 예시값 · 공식 치수 아님)',
   };
 }
 const SHARE_KEYS = ['opt', 'b0', 'b1', 'f0', 'f1', 'w0', 'd0', 'h0', 'w1', 'd1', 'h1', 'o0', 'o1', 'cam', 'doors', 'ab'];
@@ -2794,6 +3088,8 @@ function applyRoute() {
   }
   if (name === 'kitchen') {
     kitchenCtx.complexId = complexId; kitchenCtx.typeCode = typeCode;
+    // v3.2: 단지·타입이 바뀌면 그 타입의 전용 씬으로 다시 짓는다 (다른 단지 3D 씬 재사용 금지)
+    if (builtProfile !== sceneProfile()) { build(); syncMeasureInputs(true); syncUI(); }
     const c = complexById(complexId);
     document.title = `${c.name} ${typeCode} 주방 3D · 집스펙 ZIPSPEC`;
     applyKitchenChrome();
@@ -2851,6 +3147,7 @@ document.addEventListener('click', (e) => {
 
 /* v2.4 QA 훅 — 레이캐스트로 동측 벽면 평면(z = frontZ) 정렬·알코브 깊이·열린 복도(냉장고장 우측)를 측정 (mm) */
 function geometryProbe() {
+  if (sceneProfile() === 'yeongtong-84a') return geometryProbeYT84A();
   dynamic.updateMatrixWorld(true);
   const fz = layoutDef().frontZ * MM;
   const half = (roomWidthMm() * MM) / 2;
@@ -2947,6 +3244,98 @@ function geometryProbe() {
   };
 }
 
+/* v3.2 QA 훅 — 영통자이 84A 전용 씬 검증: ① 냉장고장 벽면·알코브(mm) ② 왼쪽 다용도실 문·오른쪽 안방 문(열림)
+   ③ 오른쪽에 열린 복도가 없음(벽) ④ ㄷ자 주방(북측 싱크대·서측 인덕션·펜인슐라) ⑤ 천장고 */
+function geometryProbeYT84A() {
+  dynamic.updateMatrixWorld(true);
+  const C = YT84A;
+  const fz = layoutDef().frontZ * MM;
+  const bs = bays();
+  const bayCx = (i) => {
+    let x = -C.alcoveHalf + (state.layoutId === 'homebar' ? HOMEBAR_W : 0);
+    for (let k = 0; k < i; k++) x += bs[k].w * MM;
+    return x + (bs[i].w * MM) / 2;
+  };
+  const meshes = [];
+  dynamic.traverse((o) => { if (o.isMesh && o.geometry && o.material && o.material.colorWrite !== false) meshes.push(o); });
+  const rc = new THREE.Raycaster();
+  const rayHit = (x, y, z0 = 8) => {
+    rc.set(new THREE.Vector3(x, y, z0), new THREE.Vector3(0, 0, -1));
+    const hit = rc.intersectObjects(meshes, false)[0];
+    return hit ? { z: hit.point.z, mat: hit.object.material } : null;
+  };
+  const ray = (x, y) => { const h = rayHit(x, y); return h ? h.z : null; };
+  const mm = (z) => (z == null ? null : Math.round((z - fz) * 10000) / 10);
+  const axisHit = (ox, oy, oz, dx, dy, dz) => {
+    rc.set(new THREE.Vector3(ox, oy, oz), new THREE.Vector3(dx, dy, dz).normalize());
+    const h = rc.intersectObjects(meshes, false)[0];
+    return h ? { p: h.point, m: h.object.material } : null;
+  };
+  const yOf = (x, z) => {
+    rc.set(new THREE.Vector3(x, 3.0, z), new THREE.Vector3(0, -1, 0));
+    const h = rc.intersectObjects(meshes, false)[0];
+    return h ? Math.round(h.point.y * 1000) : null;
+  };
+
+  const faces = {
+    topCab: mm(ray(bayCx(0) - 0.20, 2.18)),        // 상부장 앞면 (= 알코브 기준면 fz)
+    topCab2: mm(ray(bayCx(bs.length - 1) - 0.20, 2.18)),
+    bay1Front: mm(ray(bayCx(0) - 0.25, 1.0)),      // 칸 1 가전 앞면
+    utilLintel: mm(ray((C.utilDoor.x0 + C.utilDoor.x1) / 2, 2.25)),   // 다용도실 문 상부 벽
+    utilPierLeft: mm(ray(C.utilDoor.x0 - 0.20, 1.0)),                 // 문 북측(왼쪽) 벽
+    utilPierRight: mm(ray(C.utilDoor.x1 + 0.04, 1.0)),                // 문 남측(오른쪽) 기둥
+    bedLintel: mm(ray((C.bedDoor.x0 + C.bedDoor.x1) / 2, 2.25)),      // 안방 문 상부 벽
+    rightWall: mm(ray(C.rightEndX - 0.30, 1.1)),                      // 안방 문 오른쪽 벽 (= 열린 복도 아님)
+  };
+  if (bs.length > 1) faces.bay2Front = mm(ray(bayCx(1), 1.0));
+
+  // 문 안쪽(열린 문 너머) 깊이 — 문짝은 힌지에서 안쪽(−z)으로 열려 있고 안쪽 공간이 보인다
+  const utilIn = rayHit((C.utilDoor.x0 + C.utilDoor.x1) / 2, 1.35);
+  const bedIn = rayHit((C.bedDoor.x0 + C.bedDoor.x1) / 2, 1.35);
+  // 오른쪽 열린 복도 여부: 알코브 오른끝에서 +0.75m 지점을 정면(+z→−z)으로 쏘면 벽(fz 기준 0)에 막혀야 함 (열린 복도면 깊숙이 뚫림)
+  const rightHit = rayHit(C.alcoveHalf + 0.75, 1.10);
+  const corridorOpen = rightHit ? rightHit.z < fz - 1.0 : true;
+
+  // ㄷ자 주방
+  const northCounterTop = yOf(C.leftWallX + 0.32, 0.45);      // 북측 싱크대 (북측 벽 코너 쪽)
+  const northCounterTop2 = yOf(C.leftWallX + 0.32, 1.90);     // 북측 싱크대 (남측 끝 쪽)
+  const diningFloor = yOf(-0.80, 1.90);                        // 식당 바닥 (조리대 아닌 곳)
+  const westCounterTop = yOf(-0.55, 2.45);                     // 서측(알파룸 벽) 조리대
+  const peninsulaTop = yOf(-0.37, 1.80);                       // 남측 회귀(펜인슐라)
+  const peninsulaEndFloor = yOf(-0.37, 1.05);                  // 펜인슐라 끝 바깥(열린 식당)
+  const cooktopHit = (() => {
+    rc.set(new THREE.Vector3(-1.06, 3.0, 2.335), new THREE.Vector3(0, -1, 0));
+    const h = rc.intersectObjects(meshes, false)[0];
+    return h ? Math.round(h.point.y * 1000) : null;
+  })();
+  const sinkHit = yOf(-1.74, 1.13);
+  const winHit = axisHit(-1.6, 1.60, 1.6, -1, 0, 0);
+  const cUp = axisHit(0.2, 1.0, 1.2, 0, 1, 0);
+  const ceilYmm = cUp ? Math.round(cUp.p.y * 1000) : null;
+
+  return {
+    sceneProfile: 'yeongtong-84a',
+    layout: state.layoutId, fzMm: Math.round(fz * 1000), recessMm: recessWidthMm(), wallMm: Math.round(YT84A_W * 1000),
+    alcoveTotalMm: alcoveTotalMm(), bayWidthsMm: bs.map((b) => b.w),
+    alcoveLeftMm: Math.round(-YT84A.alcoveHalf * 1000), alcoveRightMm: Math.round(YT84A.alcoveHalf * 1000),
+    leftWallMm: Math.round(C.leftWallX * 1000), rightEndMm: Math.round(C.rightEndX * 1000),
+    selections: sel.map((s) => (s ? { productId: s.productId, finish: s.finish } : null)),
+    camera: { x: +camera.position.x.toFixed(4), y: +camera.position.y.toFixed(4), z: +camera.position.z.toFixed(4), tx: +controls.target.x.toFixed(4), ty: +controls.target.y.toFixed(4), tz: +controls.target.z.toFixed(4) },
+    ceilYmm, faces,
+    doors: {
+      util: { x0Mm: Math.round(C.utilDoor.x0 * 1000), x1Mm: Math.round(C.utilDoor.x1 * 1000), widthMm: Math.round((C.utilDoor.x1 - C.utilDoor.x0) * 1000), openDepthMm: utilIn ? Math.round((utilIn.z - fz) * 1000) : null },
+      bedroom: { x0Mm: Math.round(C.bedDoor.x0 * 1000), x1Mm: Math.round(C.bedDoor.x1 * 1000), widthMm: Math.round((C.bedDoor.x1 - C.bedDoor.x0) * 1000), openDepthMm: bedIn ? Math.round((bedIn.z - fz) * 1000) : null },
+    },
+    corridor: { open: corridorOpen, rightWallMm: rightHit ? mm(rightHit.z) : null },
+    kitchen: {
+      northCounterTopMm: northCounterTop, northCounterTop2Mm: northCounterTop2, diningFloorMm: diningFloor,
+      westCounterTopMm: westCounterTop, peninsulaTopMm: peninsulaTop, peninsulaEndFloorMm: peninsulaEndFloor,
+      cooktopTopMm: cooktopHit, sinkTopMm: sinkHit,
+      windowHit: !!winHit, windowEmissive: !!(winHit && winHit.m && winHit.m.isMeshBasicMaterial),
+    },
+  };
+}
+
 /* v2.8 QA 훅 — 문 열기(≈85°) 상태의 도어별 월드 AABB와 상호 간섭(겹침) 여부 */
 function doorProbe() {
   dynamic.updateMatrixWorld(true);
@@ -2977,6 +3366,8 @@ window.IPJUFIT = {
   state,
   geometryProbe,
   doorProbe,
+  sceneProfile,
+  profileMap: KITCHEN_SCENE,
   rules: { ceilMm: Math.round(CEIL_H * 1000), doorTopMm: Math.round(DOOR_TOP * 1000), doorOpenRad: DOOR_OPEN_MAX },
   bays,
   activeBayState,
