@@ -134,4 +134,62 @@ window.IPJUFIT_DATA = {
     { id: 'diag',  name: '대각선' },
     { id: 'side',  name: '측면(돌출)' },
   ],
+
+  /* ==========================================================================
+     v2.0 · 단지 / 타입 데이터
+     - 면적·세대수·사전점검 일정: 청약홈 공고·보도 기준 (실데이터)
+     - 치수·배치: 사전점검 실측 전 · 예시
+     ========================================================================== */
+  dataNote: {
+    official: '면적·세대수: 청약홈 공고·보도 기준 (합 715세대)',
+    example: '치수·배치: 실측 전 · 예시',
+  },
+
+  complexes: [
+    {
+      id: 'osan-hildesheim',
+      name: '오산세교 힐데스하임',
+      shortName: '오산세교 힐데스하임',
+      region: '오산 · 세교2지구 A20BL',
+      keywords: ['오산', '오산세교', '세교', '세교2지구', 'a20bl', 'a20', '힐데스하임', '벌음동', '원건설'],
+      households: 715,
+      blocks: 9,
+      precheckStart: '2027-01-09',
+      precheckEnd: '2027-01-11',
+      precheckLabel: '2027-01-09~11',
+      status: 'live',
+      badges: [
+        { text: '3D 1타입', kind: 'emerald' },
+        { text: '실측 전 · 예시 치수', kind: 'warn' },
+      ],
+      types: [
+        { code: '69A', area: 69.71, households: 136 },
+        { code: '69B', area: 69.89, households: 15 },
+        { code: '69C', area: 69.73, households: 25 },
+        { code: '69D', area: 69.76, households: 25 },
+        { code: '72',  area: 72.97, households: 22 },
+        { code: '84A', area: 84.96, households: 50 },
+        { code: '84B', area: 84.91, households: 221, has3d: true, tag: '가장 많은 타입', note: '4-Bay 판상형 · 견본주택 대표 타입' },
+        { code: '84C', area: 84.96, households: 100 },
+        { code: '84D', area: 84.89, households: 121 },
+      ],
+    },
+    {
+      id: 'yeongtong-xi',
+      name: '영통자이 센트럴파크',
+      shortName: '영통자이 센트럴파크',
+      region: '수원 · 영통구',
+      keywords: ['영통', '영통자이', '센트럴파크', '자이', '수원'],
+      households: 580,
+      blocks: null,
+      precheckStart: '2027-01-16',
+      precheckEnd: '2027-01-17',
+      precheckLabel: '2027-01-16~17',
+      status: 'soon',
+      badges: [
+        { text: '준비 중 · 요청', kind: 'soon' },
+      ],
+      types: [],
+    },
+  ],
 };
