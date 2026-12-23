@@ -25,7 +25,7 @@ window.IPJUFIT_DATA = {
       id: 'kitchenfit',
       name: '키친핏 빌트인',
       sub: '4도어+김냉',
-      desc: '왼쪽 팬트리 · 빌트인 4도어 · 김치냉장고 · 오른쪽 더블 팬트리',
+      desc: '2칸 알코브 · 빌트인 4도어 · 키친핏 1도어 김치냉장고',
       frontZ: 720,
       bays: [
         { id: 'b1', label: '칸 1', w: 960, d: 720, h: 1900, productId: 'sam-kf4d' },
@@ -36,7 +36,7 @@ window.IPJUFIT_DATA = {
       id: 'homebar',
       name: '홈바 + 수납장',
       sub: '오크 홈바+4도어',
-      desc: '왼쪽 팬트리 · 오크 홈바 니치 · 4도어 냉장고 · 슬림 팬트리',
+      desc: '같은 2칸 알코브 안 · 오크 홈바 니치 + 4도어 냉장고',
       frontZ: 720,
       bays: [
         { id: 'b1', label: '칸 1', w: 960, d: 720, h: 1900, productId: 'sam-kf4d' },
@@ -46,7 +46,7 @@ window.IPJUFIT_DATA = {
       id: 'basic',
       name: '기본 2칸',
       sub: '840·프리스탠딩',
-      desc: '깊이 840mm 2칸 + 넓은 상부장 — 프리스탠딩 4도어도 쏙',
+      desc: '깊이 840mm 기본 2칸 — 프리스탠딩 4도어도 쏙',
       frontZ: 840,
       bays: [
         { id: 'b1', label: '칸 1', w: 1200, d: 840, h: 1900, productId: 'sam-free4d' },

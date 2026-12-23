@@ -43,24 +43,26 @@ const activeProduct = () => PRODUCTS[activeBayState().productId] || PRODUCTS.emp
 const bayLabel = (i) => layoutDef().bays[i].label;
 const LIMITS = { w: [450, 1400], d: [480, 1100], h: [1300, 2300] };
 
-/* v2.2 · 실제 84B 모델하우스 배치 (북측 주방 벽 + 동측 냉장고장 + 다용도실 문)
+/* v2.3 · 실제 84B 모델하우스 배치 (북측 주방 벽 + 동측 냉장고장 + 다용도실 문)
    - COOK_D  : 북측(왼쪽) 주방 조리대 깊이 — 벽 코너에서 다용도실 문 개구부가 시작되는 지점
    - DOOR_W  : 다용도실(유틸리티) 출입문 개구부 폭 (풀하이트)
-   - PANEL_W : 문틀과 냉장고장 사이 평벽(타우프 그레이지) 패널 폭 */
-const COOK_D = 0.60, DOOR_W = 0.86, PANEL_W = 0.40;
-const BACK_Z = -0.45;   // 동측(냉장고장) 벽 안쪽 면 z
-const COOK_START_Z = BACK_Z, COOK_LEN = 3.0;   // 북측 조리대가 놓이는 구간 (z = -0.45 .. 2.55)
+   - PANEL_W : 문틀과 냉장고장 사이 평벽(타우프 그레이지) 패널 폭
+   - RIGHT_W : 냉장고장 오른쪽 연속 평벽 폭 (거실/복도 코너까지) — 실제 도면에 오른쪽 tall 수납장 없음
+   v2.3: 문틀·평벽 패널·냉장고장 상부장·칸 개구부·오른쪽 평벽의 앞면이 모두 z = frontZ 한 평면에 정렬되고,
+         냉장고장 알코브(칸 1·칸 2)만 frontZ 뒤로 D만큼 패여 들어간다. */
+const COOK_D = 0.60, DOOR_W = 0.86, PANEL_W = 0.40, RIGHT_W = 0.90;
+const COOK_LEN = 3.0;      // 북측 조리대 길이 (동측 벽면 z = frontZ 에서 남쪽으로)
+const WALL_T = 0.05;       // 동측 평벽 패널 두께 (앞면은 항상 z = frontZ)
+const HOMEBAR_W = 0.66;    // '홈바 + 수납장' 배치의 오크 홈바 니치 폭 — 칸 2(660) 자리
 
-/* 냉장고장 캐비닛 벽면(칸 포함) 총 폭 — 왼쪽 팬트리 칸 없이 문틀·패널이 그 자리를 대신한다 */
-function layoutWidthMm() {
+/* 냉장고장 알코브(개구부) 폭 — 실제 도면대로 '냉장고 2칸' 합만큼만 (오른쪽 tall 수납장 없음) */
+function recessWidthMm() {
   const bs = bays();
-  switch (state.layoutId) {
-    case 'kitchenfit': return bs[0].w + bs[1].w + 1200 + 180;
-    case 'homebar': return 1200 + bs[0].w + 660 + 180;
-    default: return bs[0].w + bs[1].w + 300;
-  }
+  if (state.layoutId === 'homebar') return Math.round(HOMEBAR_W * 1000) + bs[0].w;
+  return bs[0].w + bs[1].w;
 }
-/* 3D 씬 전체 폭 = 조리대 깊이(코너 구간) + 다용도실 문 + 평벽 패널 + 캐비닛 벽면 */
+function layoutWidthMm() { return recessWidthMm() + Math.round(RIGHT_W * 1000); }
+/* 3D 씬 전체 폭 = 조리대 깊이(코너 구간) + 다용도실 문 + 평벽 패널 + 냉장고장 알코브 + 오른쪽 평벽 */
 function roomWidthMm() { return Math.round((COOK_D + DOOR_W + PANEL_W) * 1000) + layoutWidthMm(); }
 function wallStartX(W) { return -W / 2 + COOK_D + DOOR_W + PANEL_W; }
 
@@ -483,12 +485,6 @@ function plinthSolid(parent, x0, x1, fz, M) {
   addBox(parent, x1 - x0, 0.068, d, M.toe || M.dark, (x0 + x1) / 2, 0.034, d / 2, { cast: false });
 }
 
-function tallColumn(parent, x0, x1, fz, M, cols = 1, cuts = [1.17]) {
-  blockSolid(parent, x0, x1, DOOR_BOT, DOOR_TOP, fz, M);
-  plinthSolid(parent, x0, x1, fz, M);
-  doorCuts(parent, x0, x1, DOOR_BOT, DOOR_TOP, cuts, cols, fz, M);
-}
-
 /* ─────────────── MATERIALS (v2.2 · 실제 모델하우스 팔레트) ─────────────── */
 function makeMaterials() {
   return {
@@ -497,6 +493,7 @@ function makeMaterials() {
     toe: new THREE.MeshStandardMaterial({ color: '#8D857B', roughness: 0.80 }),          // 한 단계 짙은 타우프 그레이 토킥
     dark: new THREE.MeshStandardMaterial({ color: '#2C2A27', roughness: 0.92 }),
     wall: new THREE.MeshStandardMaterial({ color: '#C4BCB1', roughness: 0.86 }),         // 동측 냉장고장 벽면 패널
+    wallMatte: new THREE.MeshStandardMaterial({ color: '#CFC8BD', roughness: 0.94 }),    // 평벽(페인트벽) — 캐비닛보다 반 톤 밝은 웜 토프-그레이지
     cavity: new THREE.MeshStandardMaterial({ color: '#D2CBC0', roughness: 0.86 }),
     oak: new THREE.MeshStandardMaterial({ map: tex.oak, color: '#D8C7B2', roughness: 0.62 }),
     quartz: new THREE.MeshStandardMaterial({ color: '#F3F1ED', roughness: 0.24, envMapIntensity: 0.75 }),
@@ -521,14 +518,21 @@ function makeMaterials() {
   };
 }
 
-/* ─────────────── ROOM (v2.2 · 실제 84B 배치: 북측 조리대 왼쪽 벽 + 동측 냉장고장 + 다용도실 문) ─────────────── */
-function buildRoom(parent, W, M) {
+/* ─────────────── ROOM (v2.3 · 실제 84B 배치: 북측 조리대 왼쪽 벽 + 동측 평벽 한 면 + 다용도실 문) ───────────────
+   동측 벽면의 앞면은 전부 z = frontZ 한 평면: 다용도실 문틀·평벽 패널·냉장고장 상부장·칸 개구부·오른쪽 평벽.
+   냉장고장 알코브(칸 1·칸 2)와 다용도실만 frontZ 뒤로 패여 들어간다. */
+function buildRoom(parent, W, fz, M) {
   const half = W / 2;
   const xCorner = -half;
   const xDoor0 = xCorner + COOK_D;          // 다용도실 문 개구부 시작(왼쪽) — 북측 조리대 깊이만큼 코너에서 떨어짐
   const xDoor1 = xDoor0 + DOOR_W;
-  const xPanel1 = xDoor1 + PANEL_W;         // 이 지점부터 냉장고장 캐비닛 벽면
+  const xPanel1 = xDoor1 + PANEL_W;         // 이 지점부터 냉장고장 캐비닛 개구부
+  const xRecessEnd = xPanel1 + recessWidthMm() * MM;   // 냉장고장 알코브(2칸) 오른쪽 끝
+  const xRightEnd = half;                   // 오른쪽 연속 평벽 끝 (= xRecessEnd + RIGHT_W)
   const DOOR_H = 2.30;
+  const faceZ = fz - WALL_T / 2;            // 평벽 패널 중심 z (앞면 = fz)
+  const facade = (x0, x1, y0, y1, mat = M.wallMatte) =>
+    addBox(parent, x1 - x0, y1 - y0, WALL_T, mat, (x0 + x1) / 2, (y0 + y1) / 2, faceZ, { cast: false });
 
   // ── 바닥: 강마루 (warm pale-oak plank) ──
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), M.floor);
@@ -546,64 +550,65 @@ function buildRoom(parent, W, M) {
   // ── 북측 주방 벽(왼쪽 벽): 화이트-아이보리 포세린 슬래브 + 따뜻한 대각 결 ──
   const nw = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.45), M.marble);
   nw.rotation.y = Math.PI / 2;
-  nw.position.set(-half, 1.225, BACK_Z + 2.4);
+  nw.position.set(-half, 1.225, fz + 2.1);
   nw.receiveShadow = true;
   parent.add(nw);
 
-  // ── 동측(냉장고장) 벽면 — 왼쪽 끝에 다용도실 풀하이트 문 개구부, 오른쪽은 평벽 패널 ──
-  const wallT = 0.14, wallH = 3.0, wallY = 1.5, wallZ = BACK_Z - wallT / 2;
-  addBox(parent, xDoor0 + 11, wallH, wallT, M.wall, (xDoor0 - 11) / 2, wallY, wallZ, { cast: false });
-  addBox(parent, 11 - xDoor1, wallH, wallT, M.wall, (xDoor1 + 11) / 2, wallY, wallZ, { cast: false });
-  addBox(parent, DOOR_W, wallH - DOOR_H, wallT, M.wall, (xDoor0 + xDoor1) / 2, (DOOR_H + wallH) / 2, wallZ, { cast: false });
+  // ── 동측 벽면: 앞면 전체가 z = fz 한 평면 (문·냉장고장 알코브만 안쪽으로 패임) ──
+  facade(xCorner, xDoor0, 0, 3.0);                       // 왼쪽(북측 코너) 벽
+  facade(xDoor0, xDoor1, DOOR_H, 3.0);                   // 다용도실 문 상부 린텔
+  facade(xDoor1, xPanel1, 0, 3.0);                       // 문틀 ↔ 냉장고장 사이 평벽 패널
+  facade(xPanel1, xRecessEnd, DOOR_TOP, 3.0);            // 냉장고장 상부장 위 벽 띠
+  facade(xRecessEnd, xRightEnd, 0, 3.0);                 // 냉장고장 오른쪽 연속 평벽
 
-  // 다용도실 리세스(문 안쪽 어두운 실내) — 바닥·옆벽·뒷벽·천장
+  // 다용도실 리세스(문 안쪽 어두운 실내) — fz 뒤로 uD만큼 패인 공간
   const uD = 1.15, uCX = (xDoor0 + xDoor1) / 2;
   const uFloor = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, uD), M.utilFloor);
   uFloor.rotation.x = -Math.PI / 2;
-  uFloor.position.set(uCX, 0.003, BACK_Z - uD / 2);
+  uFloor.position.set(uCX, 0.003, fz - uD / 2);
   parent.add(uFloor);
   const uCeil = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, uD), M.utilWall);
   uCeil.rotation.x = Math.PI / 2;
-  uCeil.position.set(uCX, DOOR_H, BACK_Z - uD / 2);
+  uCeil.position.set(uCX, DOOR_H, fz - uD / 2);
   parent.add(uCeil);
-  addBox(parent, DOOR_W + 0.12, 2.6, 0.05, M.utilWall, uCX, 1.3, BACK_Z - uD - 0.025, { cast: false });
-  addBox(parent, 0.05, 2.6, uD, M.utilWall, xDoor0 - 0.025, 1.3, BACK_Z - uD / 2, { cast: false });
-  addBox(parent, 0.05, 2.6, uD, M.utilWall, xDoor1 + 0.025, 1.3, BACK_Z - uD / 2, { cast: false });
+  addBox(parent, DOOR_W + 0.12, 2.6, 0.05, M.utilWall, uCX, 1.3, fz - uD - 0.025, { cast: false });
+  addBox(parent, 0.05, 2.6, uD, M.utilWall, xDoor0 - 0.025, 1.3, fz - uD / 2, { cast: false });
+  addBox(parent, 0.05, 2.6, uD, M.utilWall, xDoor1 + 0.025, 1.3, fz - uD / 2, { cast: false });
 
-  // 문틀 트림 (화이트) + 다용도실 문짝(안쪽으로 90° 열림)
+  // 문틀 트림 (화이트) — 벽면과 같은 면. 안쪽 문선(jamb)은 fz 뒤로 들어간 깊이
   const fT = 0.055;
-  addBox(parent, fT, DOOR_H + fT, 0.05, M.trim, xDoor0 - fT / 2 + 0.012, (DOOR_H + fT) / 2, BACK_Z + 0.006, { cast: false });
-  addBox(parent, fT, DOOR_H + fT, 0.05, M.trim, xDoor1 + fT / 2 - 0.012, (DOOR_H + fT) / 2, BACK_Z + 0.006, { cast: false });
-  addBox(parent, DOOR_W + fT * 2, fT, 0.05, M.trim, uCX, DOOR_H + fT / 2 - 0.004, BACK_Z + 0.006, { cast: false });
-  addBox(parent, 0.02, DOOR_H, wallT + 0.02, M.trim, xDoor0 + 0.01, DOOR_H / 2, BACK_Z - wallT / 2, { cast: false });
-  addBox(parent, 0.02, DOOR_H, wallT + 0.02, M.trim, xDoor1 - 0.01, DOOR_H / 2, BACK_Z - wallT / 2, { cast: false });
-  addBox(parent, DOOR_W, 0.02, wallT + 0.02, M.trim, uCX, DOOR_H - 0.01, BACK_Z - wallT / 2, { cast: false });
+  addBox(parent, fT, DOOR_H + fT, 0.05, M.trim, xDoor0 - fT / 2 + 0.012, (DOOR_H + fT) / 2, fz + 0.006, { cast: false });
+  addBox(parent, fT, DOOR_H + fT, 0.05, M.trim, xDoor1 + fT / 2 - 0.012, (DOOR_H + fT) / 2, fz + 0.006, { cast: false });
+  addBox(parent, DOOR_W + fT * 2, fT, 0.05, M.trim, uCX, DOOR_H + fT / 2 - 0.004, fz + 0.006, { cast: false });
+  addBox(parent, 0.02, DOOR_H, 0.16, M.trim, xDoor0 + 0.01, DOOR_H / 2, fz - 0.07, { cast: false });
+  addBox(parent, 0.02, DOOR_H, 0.16, M.trim, xDoor1 - 0.01, DOOR_H / 2, fz - 0.07, { cast: false });
+  addBox(parent, DOOR_W, 0.02, 0.16, M.trim, uCX, DOOR_H - 0.01, fz - 0.07, { cast: false });
   // 열린 문짝 (힌지: 남쪽 문틀, 안쪽으로 열려 있음)
   const leafW = 0.80, leafH = DOOR_H - 0.05, leafT = 0.036;
-  addBox(parent, leafT, leafH, leafW, M.doorLeaf, xDoor1 - 0.085, leafH / 2 + 0.01, BACK_Z - leafW / 2 - 0.02, { cast: false });
-  addBox(parent, 0.018, 0.11, 0.012, M.steelDark, xDoor1 - 0.112, 1.05, BACK_Z - leafW + 0.075, { cast: false });
+  addBox(parent, leafT, leafH, leafW, M.doorLeaf, xDoor1 - 0.085, leafH / 2 + 0.01, fz - leafW / 2 - 0.02, { cast: false });
+  addBox(parent, 0.018, 0.11, 0.012, M.steelDark, xDoor1 - 0.112, 1.05, fz - leafW + 0.075, { cast: false });
 
-  // 문틀 ↔ 냉장고장 사이 평벽 패널에 붙은 안내문 2장
+  // 문틀 ↔ 냉장고장 사이 평벽 패널에 붙은 안내문 2장 (벽면과 같은 면)
   const paperX = xDoor1 + PANEL_W / 2;
   const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.205, 0.29), M.paper);
-  p1.position.set(paperX, 1.60, BACK_Z + 0.004); parent.add(p1);
+  p1.position.set(paperX, 1.60, fz + 0.004); parent.add(p1);
   const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.205, 0.235), M.paper);
-  p2.position.set(paperX, 1.30, BACK_Z + 0.004); parent.add(p2);
+  p2.position.set(paperX, 1.30, fz + 0.004); parent.add(p2);
 
-  // ── 오른쪽(남측) 밝은 개구부 — 거실/발코니 쪽 자연광 ──
-  const px0 = half + 0.46, px1 = half + 2.5;
+  // ── 오른쪽(남측) 코너 — 흰 코너 트림 + 거실/발코니 쪽 밝은 개구부(자연광) ──
+  const px0 = xRightEnd + 0.46, px1 = xRightEnd + 2.5;
   const pcx = (px0 + px1) / 2, pw = px1 - px0;
+  facade(xRightEnd, px0, 0, 3.0, M.trim);               // 흰 코너 트림 (평면과 같은 면)
   const glowMat = new THREE.MeshBasicMaterial({ color: '#FFF9EF', toneMapped: false });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(pw, 2.34), glowMat);
-  glow.position.set(pcx, 1.2, BACK_Z + 0.008);
+  glow.position.set(pcx, 1.2, fz - 0.12);
   parent.add(glow);
-  addBox(parent, 0.10, 2.46, 0.16, M.trim, px0, 1.23, BACK_Z + 0.08, { cast: false });
-  addBox(parent, 0.10, 2.46, 0.16, M.trim, px1, 1.23, BACK_Z + 0.08, { cast: false });
-  addBox(parent, pw + 0.10, 0.10, 0.16, M.trim, pcx, 2.38, BACK_Z + 0.08, { cast: false });
-  addBox(parent, 0.055, 2.30, 0.10, M.trim, px0 + pw * 0.40, 1.17, BACK_Z + 0.06, { cast: false });
-  addBox(parent, pw, 0.05, 0.10, M.trim, pcx, 1.92, BACK_Z + 0.06, { cast: false });
-  // 흰 기둥 (캐비닛 벽과 개구부 사이)
-  addBox(parent, 0.46, 2.45, 0.34, M.trim, half + 0.23, 1.225, BACK_Z + 0.17, { cast: false });
+  addBox(parent, 0.10, 2.46, 0.16, M.trim, px0, 1.23, fz - 0.02, { cast: false });
+  addBox(parent, 0.10, 2.46, 0.16, M.trim, px1, 1.23, fz - 0.02, { cast: false });
+  addBox(parent, pw + 0.10, 0.10, 0.16, M.trim, pcx, 2.38, fz - 0.02, { cast: false });
+  addBox(parent, 0.055, 2.30, 0.10, M.trim, px0 + pw * 0.40, 1.17, fz - 0.04, { cast: false });
+  addBox(parent, pw, 0.05, 0.10, M.trim, pcx, 1.92, fz - 0.04, { cast: false });
+  facade(px1, px1 + 4.0, 0, 3.0);                       // 개구부 오른쪽 벽
 
   // 창가 햇살이 바닥에 떨어지는 소프트 그라디언트
   const sun = new THREE.Mesh(
@@ -612,43 +617,43 @@ function buildRoom(parent, W, M) {
   );
   sun.rotation.x = -Math.PI / 2;
   sun.rotation.z = 0.55;
-  sun.position.set(half + 0.5, 0.004, 1.6);
+  sun.position.set(xRightEnd + 0.9, 0.004, 1.5);
   parent.add(sun);
 
   // ── 천장: 북측 주방 벽을 따라가는 슬림 매립형 선형 조명 바 ──
-  const stripX = -half + 0.40, stripLen = 2.5, stripZ = 0.95;
+  const stripX = -half + 0.40, stripLen = 2.5, stripZ = fz + 1.35;
   addBox(parent, 0.085, 0.006, stripLen, M.ceilTrim, stripX, 2.447, stripZ, { cast: false, receive: false });
   addBox(parent, 0.042, 0.004, stripLen - 0.10, M.led, stripX, 2.443, stripZ, { cast: false, receive: false });
 
-  // ── 실내 조명: 냉장고장 캐비닛 앞면 + 북측 조리대를 비추는 스폿 ──
-  const cabCX = xPanel1 + 1.5;
-  for (const dx of [-1.0, 0.0, 1.0]) {
+  // ── 실내 조명: 냉장고장 알코브 앞면 + 북측 조리대를 비추는 스폿 ──
+  const cabCX = xPanel1 + (recessWidthMm() * MM) / 2;
+  for (const dx of [-0.58, 0.0, 0.58]) {
     const sp = new THREE.SpotLight('#FFEBD0', 5.2, 4.8, 0.72, 0.92, 2);
-    sp.position.set(cabCX + dx, 2.38, 0.62);
-    sp.target.position.set(cabCX + dx, 0.5, 0.80);
+    sp.position.set(cabCX + dx, 2.38, fz + 0.50);
+    sp.target.position.set(cabCX + dx, 0.55, fz + 0.02);
     parent.add(sp, sp.target);
   }
-  for (const dz2 of [0.45, 1.70]) {
+  for (const dz2 of [fz + 0.62, fz + 1.78]) {
     const sp = new THREE.SpotLight('#FFF0DA', 4.6, 4.2, 0.85, 0.92, 2);
     sp.position.set(-half + 0.62, 2.38, dz2);
     sp.target.position.set(-half + 0.34, 0.95, dz2);
     parent.add(sp, sp.target);
   }
 
-  buildNorthCounter(parent, W, M);
+  buildNorthCounter(parent, W, fz, M);
 }
 
-/* ─────────────── 북측 주방 조리대 (v2.2 · 실제 모델하우스 사진 그대로) ───────────────
-   왼쪽 벽(x = -W/2)에 붙어 z = -0.45(벽 코너) → 2.55 남쪽으로 이어진다.
+/* ─────────────── 북측 주방 조리대 (v2.3 · 실제 모델하우스 사진 그대로) ───────────────
+   왼쪽 벽(x = -W/2)에 붙어 동측 평벽(z = frontZ) 코너에서 남쪽으로 이어진다.
    모듈(벽 코너부터): [코너장 0.65][오븐·인덕션 0.60][수납장 0.60][식세기 0.60][끝 수납장 0.55] */
-function buildNorthCounter(parent, W, M) {
+function buildNorthCounter(parent, W, fz, M) {
   const cg = new THREE.Group();
   cg.position.set(-W / 2, 0, 0);
   cg.rotation.y = -Math.PI / 2;   // 로컬 +x → 월드 +z(조리대 길이), 로컬 +z → 월드 -x(벽 안쪽)
   parent.add(cg);
   const dz = (d) => -d;           // 벽에서 실내로 들어오는 깊이 d → 로컬 z 좌표
 
-  const z0 = COOK_START_Z;        // -0.45 (동측 벽 코너)
+  const z0 = fz;                  // 동측 평벽 코너 (z = frontZ)
   const CL = COOK_LEN;            // 3.0
   const zc = z0 + CL / 2, len = CL;
   const DEP = 0.60, topY = 0.906;
@@ -735,38 +740,33 @@ function buildNorthCounter(parent, W, M) {
   millTop.position.set(z0 + 0.13, topY + 0.282, dz(0.34)); cg.add(millTop);
 }
 
-/* ─────────────── CABINETRY WALL (3 options) ─────────────── */
+/* ─────────────── CABINETRY WALL (3 options · v2.3: 2칸 알코브 안으로 패인 배치) ───────────────
+   모든 모듈의 앞면 = frontZ. 칸(가전 알코브)은 frontZ 뒤로 D만큼 들어가고, 상부장이 그 위를 덮는다.
+   오른쪽 tall 수납장은 실제 84B 도면에 없어 제거 — 오른쪽은 buildRoom 의 연속 평벽이다. */
+function bayTopY(bi) { return Math.min(bays()[bi].h * MM + 0.008, DOOR_TOP - 0.14); }
+
 function buildWall(parent, W, fz, M) {
   const bs = bays();
   let x = wallStartX(W);   // 다용도실 문 + 평벽 패널 오른쪽에서 시작
   const bayW = (i) => bs[i].w * MM;
 
-  const topCab = (bi) => {
-    const Hm = bs[bi].h * MM;
-    const y0 = Math.min(Hm + 0.008, DOOR_TOP - 0.14);
-    blockSolid(parent, x, x + bayW(bi), y0, DOOR_TOP, fz, M);
-    doorCuts(parent, x, x + bayW(bi), y0 + 0.004, DOOR_TOP, [], bs[bi].w >= 800 ? 2 : 1, fz, M);
-    x += bayW(bi);
+  const topCab = (bi, bx) => {
+    const y0 = bayTopY(bi);
+    blockSolid(parent, bx, bx + bayW(bi), y0, DOOR_TOP, fz, M);
+    doorCuts(parent, bx, bx + bayW(bi), y0 + 0.004, DOOR_TOP, [], bs[bi].w >= 800 ? 2 : 1, fz, M);
   };
 
-  if (state.layoutId === 'kitchenfit') {
-    buildBay(parent, 0, x, bayW(0), bs[0], fz, M); topCab(0);
-    buildBay(parent, 1, x, bayW(1), bs[1], fz, M); topCab(1);
-    tallColumn(parent, x, x + 1.20, fz, M, 2); x += 1.20;
-    tallColumn(parent, x, x + 0.18, fz, M, 1, []); x += 0.18;
-  } else if (state.layoutId === 'homebar') {
-    buildHomebar(parent, x, 1.20, fz, M); x += 1.20;
-    buildBay(parent, 0, x, bayW(0), bs[0], fz, M); topCab(0);
-    tallColumn(parent, x, x + 0.66, fz, M, 1); x += 0.66;
-    tallColumn(parent, x, x + 0.18, fz, M, 1, []); x += 0.18;
+  if (state.layoutId === 'homebar') {
+    // 홈바 + 수납장: 같은 2칸 알코브 폭 안에서 오크 홈바 니치(칸 2 자리) + 4도어 냉장고 1칸
+    buildHomebar(parent, x, HOMEBAR_W, fz, M); x += HOMEBAR_W;
+    buildBay(parent, 0, x, bayW(0), bs[0], fz, M); topCab(0, x); x += bayW(0);
   } else {
-    buildBay(parent, 0, x, bayW(0), bs[0], fz, M); topCab(0);
-    buildBay(parent, 1, x, bayW(1), bs[1], fz, M); topCab(1);
-    tallColumn(parent, x, x + 0.30, fz, M, 1); x += 0.30;
+    buildBay(parent, 0, x, bayW(0), bs[0], fz, M); topCab(0, x); x += bayW(0);
+    buildBay(parent, 1, x, bayW(1), bs[1], fz, M); topCab(1, x); x += bayW(1);
   }
 }
 
-/* 오크 홈바 + 수납장 (폭 1.2m) */
+/* 오크 홈바 + 수납장 (2칸 알코브 안 · 홈바 니치 폭 HOMEBAR_W 0.66m) */
 function buildHomebar(parent, x0, w, fz, M) {
   const x1 = x0 + w, cx = x0 + w / 2;
   const yTop = 1.925;   // upper cabinet bottom
@@ -795,8 +795,8 @@ function buildHomebar(parent, x0, w, fz, M) {
   const pl2 = new THREE.PointLight('#FFD6A6', 0.07, 1.5, 2);
   pl2.position.set(cx + 0.22, yBtm + 0.22, fz - 0.14); parent.add(pl2);
 
-  // cafe props
-  buildCafeProps(parent, cx, yBtm, zBack, fz, M);
+  // cafe props — 니치 폭에 맞춰 소품 스케일 조정 (좁은 니치에서도 좌우로 넘치지 않게)
+  buildCafeProps(parent, cx, yBtm, zBack, fz, M, Math.min(1, (w - 0.08) / 0.86));
 
   // drawers below
   blockSolid(parent, x0, x1, 0.075, 1.0, fz, M);
@@ -829,9 +829,15 @@ function latheGeo(pts, seg = 44) {
   return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 }
 
-function buildCafeProps(parent, cx, y0, zBack, fz, M) {
+function buildCafeProps(parent, cx, y0, zBack, fz, M, scale = 1) {
   const g = new THREE.Group();
   parent.add(g);
+  if (scale !== 1) {
+    // 니치 안 좌석 중심(cx, y0, 니치 중앙 z) 기준으로 균일 스케일
+    const zc = (zBack + fz) / 2;
+    g.scale.setScalar(scale);
+    g.position.set(cx * (1 - scale), y0 * (1 - scale), zc * (1 - scale));
+  }
   const z = fz - 0.25;
 
   const ceramic = new THREE.MeshPhysicalMaterial({ color: '#F5F2EC', roughness: 0.16, metalness: 0.0, clearcoat: 0.92, clearcoatRoughness: 0.08, envMapIntensity: 1.05 });
@@ -1420,7 +1426,7 @@ function build() {
   const fz = layoutDef().frontZ * MM;
   const M = makeMaterials();
 
-  buildRoom(dynamic, W, M);
+  buildRoom(dynamic, W, fz, M);
   buildWall(dynamic, W, fz, M);
   dynamic.updateMatrixWorld(true);
 
@@ -1473,12 +1479,13 @@ function applyPreset(name, instant = false) {
   state.preset = name;
   userOrbited = false;
   const W = roomWidthMm() * MM;
+  const fz = layoutDef().frontZ * MM;
   const Wpx = stage.clientWidth || 1280, Hpx = stage.clientHeight || 800;
   const mob = isMobileMQ.matches;
   const railPx = mob ? 0 : 372;
   const aspectEff = Math.max(0.4, (Wpx - railPx) / Hpx);
   const t = Math.tan((camera.fov * Math.PI) / 360);
-  // v2.2: 다용도실 문 + 평벽 패널 + 냉장고장(+ 오른쪽 팬트리)이 함께 들어오는 구도
+  // v2.3: 다용도실 문 + 좁은 평벽 패널 + 냉장고장 2칸 알코브 + 오른쪽 평벽이 꽉 차게 들어오는 구도
   let fitW = W * 0.93;
   if (mob) fitW = Math.max(W * 0.80, 3.2);
   else if (aspectEff < 0.95) fitW = Math.min(fitW, 2.85);
@@ -1486,11 +1493,11 @@ function applyPreset(name, instant = false) {
 
   let dir, target = new THREE.Vector3(), k = 1;
   if (name === 'front') {
-    dir = new THREE.Vector3(0, 0.075, 1); target.set(mob ? -0.60 : -0.50, 1.2, 0.42); k = 1.0;
+    dir = new THREE.Vector3(0, 0.075, 1); target.set(mob ? -0.16 : -0.45, 1.2, fz - 0.30); k = 1.0;
   } else if (name === 'diag') {
-    dir = new THREE.Vector3(0.52, 0.26, 0.82); target.set(mob ? -0.52 : -0.46, 1.14, 0.30); k = 1.04;
+    dir = new THREE.Vector3(0.52, 0.26, 0.82); target.set(mob ? -0.30 : -0.42, 1.14, fz - 0.42); k = 1.04;
   } else {
-    dir = new THREE.Vector3(0.84, 0.14, 0.54); target.set(mob ? -0.30 : -0.12, 1.06, 0.52); k = 1.0;
+    dir = new THREE.Vector3(0.84, 0.14, 0.54); target.set(mob ? -0.22 : -0.05, 1.06, fz - 0.20); k = 1.0;
   }
   dir.normalize();
   const dist = clamp(distBase * k, 1.9, 6.55);
@@ -2547,10 +2554,69 @@ document.addEventListener('click', (e) => {
   if (rq) { e.preventDefault(); openRequest(requestCtxFromEl(rq)); return; }
 });
 
+/* v2.3 QA 훅 — 정면 레이캐스트로 동측 벽면 평면(z = frontZ) 정렬과 알코브 깊이를 측정 (mm, frontZ 기준) */
+function geometryProbe() {
+  dynamic.updateMatrixWorld(true);
+  const fz = layoutDef().frontZ * MM;
+  const half = (roomWidthMm() * MM) / 2;
+  const xDoor0 = -half + COOK_D, xDoor1 = xDoor0 + DOOR_W, xPanel1 = xDoor1 + PANEL_W;
+  const recessW = recessWidthMm() * MM;
+  const xRecessEnd = xPanel1 + recessW, xRightEnd = half;
+  const bs = bays();
+  const bayCx = (i) => {
+    let x = xPanel1 + (state.layoutId === 'homebar' ? HOMEBAR_W : 0);
+    for (let k = 0; k < i; k++) x += bs[k].w * MM;
+    return x + (bs[i].w * MM) / 2;
+  };
+  const meshes = [];
+  dynamic.traverse((o) => { if (o.isMesh && o.geometry && o.material && o.material.colorWrite !== false) meshes.push(o); });
+  const rc = new THREE.Raycaster();
+  const rayHit = (x, y) => {
+    rc.set(new THREE.Vector3(x, y, 8), new THREE.Vector3(0, 0, -1));
+    const hit = rc.intersectObjects(meshes, false)[0];
+    if (!hit) return null;
+    const gp = hit.object.geometry.parameters || {};
+    return { z: hit.point.z, w: gp.width || null, h: gp.height || null, d: gp.depth || null };
+  };
+  const ray = (x, y) => { const h = rayHit(x, y); return h ? h.z : null; };
+  const mm = (z) => (z == null ? null : Math.round((z - fz) * 10000) / 10);
+  const faces = {
+    doorWall: mm(ray(xDoor0 - 0.30, 1.35)),          // 다용도실 문 왼쪽 평벽 (조리대·후드 위 빈 벽면)
+    doorLintel: mm(ray((xDoor0 + xDoor1) / 2, 2.36)), // 문 상부 벽
+    panel: mm(ray(xDoor1 + 0.10, 0.55)),             // 문틀 ↔ 알코브 평벽 패널
+    topCab: mm(ray(bayCx(0) - 0.20, 2.18)),          // 상부장 도어 앞면 (도어 중앙 홈은 피함)
+    wallAbove: mm(ray(bayCx(0), 2.42)),              // 상부장 위 벽 띠
+    rightWall: mm(ray(xRightEnd - 0.22, 1.0)),       // 알코브 오른쪽 연속 평벽
+    rightWallEdge: mm(ray(xRecessEnd + 0.06, 1.0)),  // 평벽 바로 옆
+    bay1Front: mm(ray(bayCx(0) - 0.25, 1.0)),        // 칸 1 가전 문 앞면 (문 사이 홈은 피함)
+  };
+  if (bs.length > 1) faces.bay2Front = mm(ray(bayCx(1), 1.0));
+  // 평벽 패널 실체 치수 — 오른쪽이 tall 수납장이 아니라 전체 높이(3.0m) 평벽 상자인지 확인
+  const rwHit = rayHit(xRightEnd - 0.22, 1.0);
+  const rwPane = rwHit ? { w: rwHit.w, h: rwHit.h, d: rwHit.d } : null;
+  // 벽면 구간(문틀 오른쪽 ~ 평벽 끝)에서 평면보다 앞으로 나온 가장 앞쪽 면 (아치트라브 31mm 허용)
+  const box = new THREE.Box3();
+  let frontMost = -Infinity;
+  for (const m of dynamic.children) {
+    if (!m.isMesh || !m.material || m.material.colorWrite === false) continue;
+    box.setFromObject(m);
+    if (box.max.x < xDoor0 + 0.05 || box.min.x > xRightEnd + 0.01) continue;
+    if (box.min.z > fz + 0.5 || box.max.z > fz + 1.0) continue;
+    if (box.max.z > frontMost) frontMost = box.max.z;
+  }
+  const wallVals = ['doorWall', 'doorLintel', 'panel', 'topCab', 'wallAbove', 'rightWall', 'rightWallEdge'].map((k) => faces[k]);
+  return {
+    layout: state.layoutId, fzMm: Math.round(fz * 1000), recessMm: recessWidthMm(), wallMm: roomWidthMm(),
+    faces, rwPane, wallSpreadMm: Math.round((Math.max(...wallVals) - Math.min(...wallVals)) * 100) / 100,
+    frontMostMm: Math.round((frontMost - fz) * 10000) / 10,
+  };
+}
+
 /* ─────────────── TEST / QA HOOKS ─────────────── */
 window.IPJUFIT = {
   ready: false,
   state,
+  geometryProbe,
   bays,
   activeBayState,
   activeProduct,
