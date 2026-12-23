@@ -32,6 +32,8 @@ GitHub Pages 등 정적 호스팅에 폴더째 올리면 그대로 배포됩니�
 | `#/plan/yeongtong-xi/84A` ~ `84D` | ③ 영통자이 타입별 2D 도면 SVG — 핀 5곳 (84A `냉장고장 · 3D` 활성 / 84B·84C·84D `냉장고장` 요청) |
 | `#/kitchen/yeongtong-xi/84A` | ④ 영통자이 84A **전용** 주방 냉장고장 3D(`sceneProfile: yeongtong-84a`) — 상단 `실측 전 · 예시 치수` 배지, `← 2D 도면` → `#/plan/yeongtong-xi/84A` |
 
+| `#/living/yeongtong-xi/84A` | ⑤ 영통자이 84A 거실 3D — TV·소파 배치, 제품 검색/직접 입력, 마감 토글, 시청거리 판정 |
+
 ### 하위 호환 (v1.2 공유 링크)
 
 `index.html?opt=homebar&b0=…` 또는 `index.html#?opt=…` 형태의 이전 공유 링크를 열면

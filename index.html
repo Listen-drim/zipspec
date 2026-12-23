@@ -418,6 +418,126 @@
     </aside>
   </section>
 
+
+  <!-- SCREEN — 영통자이 84A 거실 3D (#/living/yeongtong-xi/84A) -->
+  <section class="screen screen-living" id="screen-living" data-screen="living" aria-label="영통자이 센트럴파크 84A 거실 3D">
+    <div id="stageLiving">
+      <canvas id="glLiving" aria-label="거실 3D 미리보기"></canvas>
+      <div id="lvLabels" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+      <header class="topbar">
+        <div class="topbar-l">
+          <div class="nav-row">
+            <button class="back-btn" type="button" data-go="#/plan/yeongtong-xi/84A" aria-label="84A 2D 도면으로 돌아가기">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+              <span>2D 도면</span>
+            </button>
+            <div class="brand"><span class="brand-name">집스펙</span><span class="brand-en">ZIPSPEC</span></div>
+          </div>
+          <div class="sub-row"><div class="honesty example"><span>영통자이 84A 거실 · 실측 전 · 예시 치수</span></div></div>
+        </div>
+        <button class="share-btn" id="lvShare" type="button" aria-label="현재 거실 배치 공유 링크 복사">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M8 7.5L12 3.5l4 4"/><path d="M5 13v5.5a1.5 1.5 0 001.5 1.5h11a1.5 1.5 0 001.5-1.5V13"/></svg>
+          <span>공유</span>
+        </button>
+      </header>
+      <nav class="cam-pills" aria-label="카메라 시점">
+        <button type="button" data-lv-cam="sofa">소파 시점</button>
+        <button type="button" data-lv-cam="window">창가 시점</button>
+        <button type="button" data-lv-cam="top">전체 보기</button>
+      </nav>
+    </div>
+    <aside class="panel lv-panel">
+      <div class="p-prod">
+        <div class="p-kicker">TV</div>
+        <div class="prod-row">
+          <div class="prod-main">
+            <div class="prod-name" id="lvTvName">—</div>
+            <div class="prod-meta" id="lvTvMeta">—</div>
+          </div>
+          <span class="status-badge" id="lvTvBadge">—</span>
+        </div>
+        <div class="p-actions lv-actions">
+          <button class="btn primary" type="button" data-lv-open="tv">TV 검색/교체</button>
+          <button class="btn" type="button" data-lv-custom="tv">직접 입력</button>
+        </div>
+      </div>
+      <div class="p-prod">
+        <div class="p-kicker">소파</div>
+        <div class="prod-row">
+          <div class="prod-main">
+            <div class="prod-name" id="lvSofaName">—</div>
+            <div class="prod-meta" id="lvSofaMeta">—</div>
+          </div>
+          <span class="status-badge" id="lvSofaBadge">—</span>
+        </div>
+        <div class="p-actions lv-actions">
+          <button class="btn primary" type="button" data-lv-open="sofa">소파 검색/교체</button>
+          <button class="btn" type="button" data-lv-custom="sofa">직접 입력</button>
+        </div>
+      </div>
+      <div class="p-options">
+        <div class="p-kicker">마감 옵션</div>
+        <div class="lv-opts">
+          <button type="button" data-lv="floor:wood">강마루 기본</button>
+          <button type="button" data-lv="floor:tile">포셀린타일</button>
+          <button type="button" data-lv="art:basic">아트월 기본</button>
+          <button type="button" data-lv="art:styleup">STYLE UP</button>
+        </div>
+        <div class="p-kicker" style="margin-top:12px">거실 실측 (mm)</div>
+        <div class="lv-room">
+          <label>가로 <input id="lvRoomW" type="number" value="4600" min="2500" max="9000" step="10"></label>
+          <label>깊이 <input id="lvRoomD" type="number" value="5000" min="2500" max="9000" step="10"></label>
+          <label class="lv-check"><input id="lvMeasured" type="checkbox"> 실측값</label>
+        </div>
+        <div class="p-kicker" style="margin-top:12px">예시 가구</div>
+        <div class="lv-opts">
+          <button type="button" class="on" data-lv-toggle="showStand">TV장</button>
+          <button type="button" class="on" data-lv-toggle="showBar">사운드바</button>
+        </div>
+        <div class="p-kicker" style="margin-top:12px">카우치 방향</div>
+        <div class="lv-opts">
+          <button type="button" data-lv="chaiseSide:south">창가 쪽</button>
+          <button type="button" data-lv="chaiseSide:north">주방 쪽</button>
+        </div>
+      </div>
+      <div class="lv-verdict" id="lvVerdict"></div>
+      <p class="lv-foot">2D 도면과 같은 구조(남측 전면 창호·북측 주방 개방·동측 안방 문)로 만들었어요. 아트월은 안방 쪽(동측) 벽으로 추정했어요. 제품 치수는 스펙 확인 기준이며, 없는 제품은 직접 입력으로 넣어 보세요.</p>
+    </aside>
+  </section>
+
+
+  <div class="scrim" id="lvScrim"></div>
+  <section class="sheet" id="lvSheet" aria-hidden="true" aria-label="거실 제품 검색 및 교체">
+    <div class="sheet-grab"></div>
+    <header class="sheet-head">
+      <div>
+        <h2 id="lvSheetTitle">제품 검색 · 교체</h2>
+        <p id="lvSheetSub">거실 4,600 × 5,000 mm · 실측 전 예시</p>
+      </div>
+      <button class="icon-btn" type="button" id="lvSheetClose" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+      <input id="lvSearchInput" type="search" inputmode="search" autocomplete="off" placeholder="모델명·키워드 검색 (예: 올레드, 75인치, 자코모)">
+    </div>
+    <div class="chips" id="lvChips"></div>
+    <div class="plist" id="lvPlist"></div>
+    <form class="lv-custom" id="lvCustomForm">
+      <div class="lv-custom-head">없는 제품은 직접 입력</div>
+      <input id="lvCustomName" type="text" placeholder="제품명 (예: 우리집 TV)" autocomplete="off">
+      <div class="lv-custom-dims">
+        <label>가로 mm<input id="lvCustomW" type="number" inputmode="numeric" min="300" max="4200" required></label>
+        <label>깊이 mm<input id="lvCustomD" type="number" inputmode="numeric" min="20" max="2200" required></label>
+        <label>높이 mm<input id="lvCustomH" type="number" inputmode="numeric" min="100" max="2200" required></label>
+      </div>
+      <button class="btn primary" type="submit">입력한 치수로 적용</button>
+    </form>
+    <footer class="sheet-note">TV는 스탠드 제외 본체, 소파는 외경 기준이에요 · 실제 구매 전 제조사 스펙을 확인하세요</footer>
+  </section>
+
   <!-- ═══════════════════════════════════════════════════════════════════════
        OVERLAYS — scrim · sheets · toast
        ═══════════════════════════════════════════════════════════════════════ -->
@@ -533,5 +653,6 @@
 <script src="./data.js"></script>
 <script src="./plans.js"></script>
 <script type="module" src="./app.js"></script>
+<script type="module" src="./living.js"></script>
 </body>
 </html>
