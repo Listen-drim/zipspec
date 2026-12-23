@@ -33,7 +33,6 @@
           <span class="brand-name">집스펙</span>
           <span class="brand-sep"></span>
           <span class="brand-en">ZIPSPEC</span>
-          <span class="brand-ver">v2.1</span>
         </div>
         <p class="tagline">내 아파트 실측·가전 배치 DB</p>
       </header>
@@ -64,17 +63,6 @@
         <span class="acb-plus" aria-hidden="true">＋</span>
         <span>우리 단지 추가 요청</span>
       </button>
-
-      <div class="howto" aria-label="집스펙 보는 순서">
-        <div class="howto-t">집스펙 보는 순서</div>
-        <div class="howto-list">
-          <div class="hrow"><i>1</i><b>단지 검색</b><span class="d">사전점검 임박 순</span></div>
-          <div class="hrow"><i>2</i><b>전체 타입에서 내 타입 선택</b><span class="d">84B 도면 있음</span></div>
-          <div class="hrow"><i>3</i><b>2D 도면 → 냉장고장 3D</b><span class="d">실측 전 예시</span></div>
-        </div>
-      </div>
-
-      <p class="home-foot">면적·세대수는 청약홈 공고·보도 기준 · 치수·배치는 사전점검 실측 전 예시입니다.<br>도면은 실측 전 기준 도식 평면도(SVG)입니다.</p>
     </div>
   </section>
 
@@ -101,16 +89,7 @@
         </div>
       </div>
 
-      <div class="src-note" aria-label="데이터 출처 구분">
-        <div class="src-row ok">
-          <span class="src-k">면적·세대수</span>
-          <span class="src-v">청약홈 공고·보도 기준 (합 715세대)</span>
-        </div>
-        <div class="src-row ex">
-          <span class="src-k">치수·배치</span>
-          <span class="src-v">실측 전 · 예시</span>
-        </div>
-      </div>
+      <div class="src-chip" aria-label="데이터 출처">청약홈 공고 기준 · 합 715세대 · 실측 전 예시</div>
 
       <div class="sec-row">
         <h2 class="sec-title">전체 타입</h2>
@@ -118,8 +97,6 @@
       </div>
 
       <div class="type-list" id="typeList"></div>
-
-      <p class="page-foot">84B만 2D 도면·3D가 열려요. 나머지 8개 타입의 <b>요청</b>을 누르면 이 기기에 기록되고, 요청 내용을 복사해 커뮤니티에 남길 수 있어요.<br>면적·세대수는 청약홈 공고·보도 기준 · 치수·배치는 실측 전 예시입니다.</p>
     </div>
   </section>
 
@@ -316,11 +293,10 @@
             <text x="262.0" y="128.6" font-size="6" fill="#8C8578" text-anchor="middle">팬트리</text>
           </g>
 
-          <!-- 캡션 -->
+          <!-- 캡션 (미니멀 방향 힌트만) -->
           <g fill="#9A9386" font-weight="700">
-            <text x="14" y="13" font-size="7.5">▲ 북측 · 현관 입구</text>
-            <text x="406" y="13" font-size="7.5" text-anchor="end">도식 평면도 · 실측 전 예시</text>
-            <text x="210" y="280" font-size="8" text-anchor="middle">▼ 남향 4-BAY · 안방 · 거실 · 침실2 · 침실3</text>
+            <text x="14" y="13" font-size="7.5">▲ 북측</text>
+            <text x="210" y="280" font-size="8" text-anchor="middle">▼ 남향 4-BAY</text>
           </g>
         </svg>
 
@@ -342,10 +318,7 @@
       <div class="legend-row">
         <span><i class="lg on"></i>3D 준비 1곳</span>
         <span><i class="lg"></i>준비 중 3곳 · 누르면 요청</span>
-        <span class="lg-r">도면: 도식 평면도</span>
       </div>
-
-      <p class="plan-note">84B는 <b>남향 4-Bay 판상형</b>(왼쪽부터 안방·거실·침실2·침실3)이에요. 북측에는 파우더룸·드레스룸·욕실2, 주방·식당과 냉장고장, 다용도실, 팬트리, 욕실1, 수납, 현관이 있어요. 도면은 공개된 84B 평면을 보기 쉽게 그린 <b>도식 평면도</b>이고 <b>치수는 실측 전 예시</b>입니다.</p>
 
       <div class="sticky-cta">
         <button class="cta-btn" type="button" data-go="#/kitchen/osan-hildesheim/84B">
@@ -381,16 +354,12 @@
               </span>
               <span class="brand-name">집스펙</span>
               <span class="brand-en">ZIPSPEC</span>
-              <span class="brand-sep"></span>
-              <span class="brand-site">오산세교 힐데스하임 84B<em>주방 냉장고장 1벽면</em></span>
             </div>
           </div>
           <div class="sub-row">
-            <span class="m-site">오산세교 힐데스하임 84B</span>
             <div class="honesty" id="honestyChip">
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
-              <span class="h-long">예시 치수 · 사전점검 실측 전</span>
-              <span class="h-short">실측 전 예시</span>
+              <span>실측 전 예시</span>
             </div>
           </div>
         </div>
@@ -402,12 +371,6 @@
 
       <!-- 카메라 프리셋 -->
       <nav class="cam-pills" id="camPills" aria-label="카메라 시점"></nav>
-
-      <!-- 하단 좌측 힌트 (데스크톱) -->
-      <div class="orbit-hint" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
-        <span>드래그 회전 · 휠/핀치 확대 · 냉장고를 눌러 교체</span>
-      </div>
     </div>
 
     <!-- ─────────────── CONTROL PANEL (desktop: right rail / mobile: bottom dock) ─────────────── -->

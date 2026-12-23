@@ -43,14 +43,26 @@ const activeProduct = () => PRODUCTS[activeBayState().productId] || PRODUCTS.emp
 const bayLabel = (i) => layoutDef().bays[i].label;
 const LIMITS = { w: [450, 1400], d: [480, 1100], h: [1300, 2300] };
 
+/* v2.2 · 실제 84B 모델하우스 배치 (북측 주방 벽 + 동측 냉장고장 + 다용도실 문)
+   - COOK_D  : 북측(왼쪽) 주방 조리대 깊이 — 벽 코너에서 다용도실 문 개구부가 시작되는 지점
+   - DOOR_W  : 다용도실(유틸리티) 출입문 개구부 폭 (풀하이트)
+   - PANEL_W : 문틀과 냉장고장 사이 평벽(타우프 그레이지) 패널 폭 */
+const COOK_D = 0.60, DOOR_W = 0.86, PANEL_W = 0.40;
+const BACK_Z = -0.45;   // 동측(냉장고장) 벽 안쪽 면 z
+const COOK_START_Z = BACK_Z, COOK_LEN = 3.0;   // 북측 조리대가 놓이는 구간 (z = -0.45 .. 2.55)
+
+/* 냉장고장 캐비닛 벽면(칸 포함) 총 폭 — 왼쪽 팬트리 칸 없이 문틀·패널이 그 자리를 대신한다 */
 function layoutWidthMm() {
   const bs = bays();
   switch (state.layoutId) {
-    case 'kitchenfit': return 600 + bs[0].w + bs[1].w + 1200 + 180;
-    case 'homebar': return 600 + 1200 + bs[0].w + 660 + 180;
-    default: return 300 + bs[0].w + bs[1].w + 300;
+    case 'kitchenfit': return bs[0].w + bs[1].w + 1200 + 180;
+    case 'homebar': return 1200 + bs[0].w + 660 + 180;
+    default: return bs[0].w + bs[1].w + 300;
   }
 }
+/* 3D 씬 전체 폭 = 조리대 깊이(코너 구간) + 다용도실 문 + 평벽 패널 + 캐비닛 벽면 */
+function roomWidthMm() { return Math.round((COOK_D + DOOR_W + PANEL_W) * 1000) + layoutWidthMm(); }
+function wallStartX(W) { return -W / 2 + COOK_D + DOOR_W + PANEL_W; }
 
 /* ─────────────── CLEARANCE ENGINE ─────────────── */
 function clearance(bay, product) {
@@ -105,7 +117,7 @@ renderer.toneMappingExposure = 0.92;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#E9E5DE');
+scene.background = new THREE.Color('#EAE6DF');
 
 const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 80);
 camera.position.set(0, 1.5, 5.6);
@@ -120,8 +132,8 @@ controls.minDistance = 1.7;
 controls.maxDistance = 6.6;
 controls.minPolarAngle = 1.39;
 controls.maxPolarAngle = 1.525;
-controls.minAzimuthAngle = -1.31;
-controls.maxAzimuthAngle = 0.82;
+controls.minAzimuthAngle = -0.85;
+controls.maxAzimuthAngle = 1.35;
 controls.target.set(0, 1.2, 0.4);
 
 /* environment reflections */
@@ -134,12 +146,12 @@ controls.target.set(0, 1.2, 0.4);
 }
 
 /* static lights */
-const hemi = new THREE.HemisphereLight('#FFF4E4', '#B4A998', 0.40);
+const hemi = new THREE.HemisphereLight('#FFF4E4', '#B4A998', 0.42);
 scene.add(hemi);
 
-const keyLight = new THREE.DirectionalLight('#FFEBD5', 1.85);
-keyLight.position.set(-5.2, 3.3, 4.0);
-keyLight.target.position.set(0.2, 1.0, 0.45);
+const keyLight = new THREE.DirectionalLight('#FFEBD5', 1.80);
+keyLight.position.set(4.6, 3.3, 4.2);
+keyLight.target.position.set(0.0, 1.0, 0.45);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
 keyLight.shadow.camera.left = -4.8;
@@ -152,8 +164,8 @@ keyLight.shadow.bias = -0.0006;
 keyLight.shadow.normalBias = 0.03;
 scene.add(keyLight, keyLight.target);
 
-const fillLight = new THREE.DirectionalLight('#E9EFFF', 0.30);
-fillLight.position.set(4.0, 2.4, 5.5);
+const fillLight = new THREE.DirectionalLight('#F4F1EA', 0.34);
+fillLight.position.set(-4.0, 2.4, 5.5);
 scene.add(fillLight);
 
 /* ─────────────── PROCEDURAL TEXTURES ─────────────── */
@@ -180,33 +192,54 @@ function canvasTexture(w, h, draw) {
 
 const tex = {};
 function initTextures() {
-  /* 바닥: 600mm 대형 포세린 타일 (2×2 = 1.2m 반복) */
+  /* 바닥 (v2.2): 강마루 — 따뜻한 라이트 베이지/페일 오크 플랭크 (1.2m × 1.2m 타일, 200mm 폭 6줄) */
   tex.floor = canvasTexture(1024, 1024, (g) => {
     const r = rng(11);
-    g.fillStyle = '#AFADA8'; g.fillRect(0, 0, 1024, 1024);
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-      const x = i * 512, y = j * 512;
-      const base = 173 + Math.round((r() - 0.5) * 10);
-      g.fillStyle = `rgb(${base + 3},${base + 1},${base - 4})`;
-      g.fillRect(x, y, 512, 512);
-      for (let k = 0; k < 20; k++) {
-        const rx = x + r() * 512, ry = y + r() * 512, rr = 36 + r() * 140;
-        const light = r() < 0.5;
-        const grd = g.createRadialGradient(rx, ry, 0, rx, ry, rr);
-        grd.addColorStop(0, light ? `rgba(255,253,247,${0.05 + r() * 0.06})` : `rgba(112,108,100,${0.04 + r() * 0.045})`);
-        grd.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = grd;
-        g.beginPath(); g.arc(rx, ry, rr, 0, 6.2832); g.fill();
+    g.fillStyle = '#CDBD9E'; g.fillRect(0, 0, 1024, 1024);
+    const ROWS = 6, RH = 1024 / ROWS;
+    for (let row = 0; row < ROWS; row++) {
+      const y0 = row * RH;
+      const joint = Math.floor(r() * 1024);
+      const tone = r();
+      const rr = Math.round(202 + tone * 15 + (r() - 0.5) * 9);
+      const gg = Math.round(186 + tone * 15 + (r() - 0.5) * 8);
+      const bb = Math.round(156 + tone * 17 + (r() - 0.5) * 8);
+      g.fillStyle = `rgb(${rr},${gg},${bb})`;
+      g.fillRect(0, y0, 1024, RH);
+      const grd = g.createLinearGradient(0, y0, 0, y0 + RH);
+      grd.addColorStop(0, 'rgba(96,78,54,.06)');
+      grd.addColorStop(0.28, 'rgba(255,246,228,.06)');
+      grd.addColorStop(0.74, 'rgba(255,246,228,.03)');
+      grd.addColorStop(1, 'rgba(96,78,54,.08)');
+      g.fillStyle = grd; g.fillRect(0, y0, 1024, RH);
+      // 결: 플랭크 길이 방향(캔버스 x)으로 길게 흐르는 부드러운 나뭇결
+      for (let k = 0; k < 44; k++) {
+        const y = y0 + 6 + r() * (RH - 12);
+        const dark = r() < 0.55;
+        g.strokeStyle = dark ? `rgba(126,102,72,${0.035 + r() * 0.07})` : `rgba(250,240,220,${0.05 + r() * 0.085})`;
+        g.lineWidth = 0.7 + r() * 2.0;
+        const amp = 0.6 + r() * 2.0, fq = 0.004 + r() * 0.012, ph = r() * 6.28;
+        g.beginPath();
+        for (let x = 0; x <= 1024; x += 24) {
+          const yy = y + Math.sin(x * fq + ph) * amp;
+          if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+        }
+        g.stroke();
       }
-      for (let k = 0; k < 700; k++) {
-        g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(84,82,76,.065)';
-        g.fillRect(x + r() * 512, y + r() * 512, 1.6, 1.6);
+      for (let k = 0; k < 3; k++) {
+        const cx2 = r() * 1024, cy2 = y0 + RH * (0.2 + r() * 0.6), rad = 60 + r() * 120;
+        const gg2 = g.createRadialGradient(cx2, cy2, 0, cx2, cy2, rad);
+        gg2.addColorStop(0, r() < 0.5 ? 'rgba(255,246,226,.07)' : 'rgba(120,98,70,.05)');
+        gg2.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gg2; g.beginPath(); g.arc(cx2, cy2, rad, 0, 6.2832); g.fill();
       }
-    }
-    g.strokeStyle = 'rgba(104,102,96,.92)'; g.lineWidth = 4.2;
-    for (const p of [0, 512, 1024]) {
-      g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 1024); g.stroke();
-      g.beginPath(); g.moveTo(0, p); g.lineTo(1024, p); g.stroke();
+      // 플랭크 이음줄 + 어긋난 끝 이음
+      g.strokeStyle = 'rgba(104,84,58,.42)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(0, y0 + 1); g.lineTo(1024, y0 + 1); g.stroke();
+      g.strokeStyle = 'rgba(104,84,58,.32)'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(joint, y0); g.lineTo(joint, y0 + RH); g.stroke();
+      g.strokeStyle = 'rgba(255,246,228,.18)'; g.lineWidth = 1.0;
+      g.beginPath(); g.moveTo(0, y0 + 3); g.lineTo(1024, y0 + 3); g.stroke();
     }
   });
   tex.floor.repeat.set(22 / 1.2, 22 / 1.2);
@@ -240,28 +273,100 @@ function initTextures() {
     }
   });
 
-  /* 대리석 (조리대 백스플래시) */
-  tex.marble = canvasTexture(512, 512, (g) => {
+  /* 북측 주방 벽 (v2.2): 화이트-아이보리 포세린 슬래브 + 따뜻한 그레이브라운 대각 결 (4.8m × 2.4m 1장) */
+  tex.marble = canvasTexture(2048, 1024, (g) => {
     const r = rng(37);
-    g.fillStyle = '#F2F1ED'; g.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 10; i++) {
-      let x = r() * 512, y = r() * 512;
-      const steps = 5 + Math.floor(r() * 4);
-      for (let pass = 0; pass < 2; pass++) {
-        g.strokeStyle = `rgba(146,146,142,${pass === 0 ? 0.16 + r() * 0.10 : 0.07})`;
-        g.lineWidth = pass === 0 ? 1.6 + r() * 2.4 : 4 + r() * 4;
-        g.beginPath(); g.moveTo(x, y);
-        let cx = x, cy = y;
-        for (let s = 0; s < steps; s++) {
-          const nx = cx + (r() - 0.3) * 120, ny = cy + (r() - 0.5) * 150;
-          g.quadraticCurveTo(cx + (r() - 0.5) * 70, cy + (r() - 0.5) * 70, nx, ny);
-          cx = nx; cy = ny;
-        }
-        g.stroke();
+    g.fillStyle = '#EFECE7'; g.fillRect(0, 0, 2048, 1024);
+    // 은은한 웜톤 클라우딩
+    for (let i = 0; i < 26; i++) {
+      const x = r() * 2048, y = r() * 1024, rad = 120 + r() * 320;
+      const warm = r() < 0.62;
+      const grd = g.createRadialGradient(x, y, 0, x, y, rad);
+      grd.addColorStop(0, warm ? `rgba(213,201,186,${0.10 + r() * 0.10})` : `rgba(255,254,250,${0.16 + r() * 0.14})`);
+      grd.addColorStop(0.55, warm ? `rgba(216,205,190,${0.04 + r() * 0.05})` : 'rgba(255,254,250,.05)');
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grd; g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.fill();
+    }
+    // 대각 결: 왼쪽 아래 → 오른쪽 위로 완만하게 상승하며 흔들리는 긴 줄기
+    const vein = (x0, y0, x1, y1, bend, width, alpha) => {
+      const pts = [];
+      const N = 10;
+      for (let i = 0; i <= N; i++) {
+        const tt = i / N;
+        const bx = x0 + (x1 - x0) * tt;
+        const by = y0 + (y1 - y0) * tt + Math.sin(tt * Math.PI) * bend + (r() - 0.5) * 26;
+        pts.push([bx, by]);
       }
+      const draw = (lw, col) => {
+        g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < N; i++) {
+          const xm = (pts[i][0] + pts[i + 1][0]) / 2, ym = (pts[i][1] + pts[i + 1][1]) / 2;
+          g.quadraticCurveTo(pts[i][0], pts[i][1], xm, ym);
+        }
+        g.lineTo(pts[N][0], pts[N][1]); g.stroke();
+      };
+      draw(width * 5.2, `rgba(181,166,152,${alpha * 0.22})`);
+      draw(width * 2.4, `rgba(160,142,126,${alpha * 0.42})`);
+      draw(width, `rgba(112,94,80,${alpha * 0.85})`);
+      for (let b = 0; b < 3; b++) {
+        const st = pts[2 + Math.floor(r() * (N - 4))];
+        const ex = st[0] + 120 + r() * 220, ey = st[1] - 60 + r() * 120;
+        g.strokeStyle = `rgba(126,108,94,${alpha * 0.34})`; g.lineWidth = 1.1 + r() * 1.4;
+        g.beginPath(); g.moveTo(st[0], st[1]); g.quadraticCurveTo((st[0] + ex) / 2, st[1] + (r() - 0.5) * 60, ex, ey); g.stroke();
+      }
+    };
+    vein(1050, 660, 2040, 190, -26, 5.2, 1.0);
+    vein(820, 520, 1500, 280, -18, 2.4, 0.64);
+    vein(1480, 640, 2000, 520, 14, 1.8, 0.52);
+    vein(760, 240, 1300, 90, -14, 1.6, 0.44);
+    vein(1250, 330, 1800, 140, -12, 1.3, 0.38);
+    vein(300, 780, 1000, 560, -22, 2.6, 0.60);
+    vein(120, 420, 640, 210, -16, 1.5, 0.40);
+    vein(60, 900, 520, 700, -16, 1.2, 0.34);
+    for (let i = 0; i < 16; i++) {
+      const sx = r() * 2048, sy = r() * 1024, lx = sx + 120 + r() * 260, ly = sy - 40 - r() * 130;
+      vein(sx, sy, lx, ly, (r() - 0.5) * 30, 0.7 + r() * 0.7, 0.22 + r() * 0.16);
     }
   });
-  tex.marble.repeat.set(1.6, 1);
+  tex.marble.repeat.set(1, 1);
+
+  /* 인덕션 쿡탑 상판 (v2.2) */
+  tex.cooktop = canvasTexture(512, 512, (g) => {
+    g.fillStyle = '#0B0B0C'; g.fillRect(0, 0, 512, 512);
+    const zones = [[146, 140, 70], [366, 140, 70], [146, 350, 58], [366, 350, 58]];
+    for (const [x, y, rad] of zones) {
+      g.strokeStyle = 'rgba(96,100,106,.55)'; g.lineWidth = 3;
+      g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.stroke();
+      g.strokeStyle = 'rgba(80,84,90,.35)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(x, y, rad * 0.42, 0, 6.2832); g.stroke();
+    }
+    g.fillStyle = 'rgba(150,154,160,.20)'; g.fillRect(120, 462, 272, 30);
+    for (let i = 0; i < 7; i++) { g.fillStyle = 'rgba(214,218,222,.55)'; g.fillRect(146 + i * 36, 473, 10, 8); }
+  });
+
+  /* 헤어라인 스테인리스 (레인지후드 v2.2) */
+  tex.hood = canvasTexture(256, 256, (g) => {
+    const r = rng(53);
+    g.fillStyle = '#CFD2D5'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 420; i++) {
+      const x = r() * 256;
+      g.strokeStyle = r() < 0.5 ? `rgba(255,255,255,${0.05 + r() * 0.12})` : `rgba(110,114,120,${0.04 + r() * 0.10})`;
+      g.lineWidth = 0.6 + r() * 1.6;
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (r() - 0.5) * 4, 256); g.stroke();
+    }
+  });
+
+  /* 모델하우스 안내문 (평벽 패널 부착) */
+  tex.paper = canvasTexture(160, 220, (g) => {
+    g.fillStyle = '#F8F6F2'; g.fillRect(0, 0, 160, 220);
+    g.strokeStyle = 'rgba(120,116,110,.35)'; g.lineWidth = 2; g.strokeRect(1, 1, 158, 218);
+    g.fillStyle = 'rgba(90,90,92,.75)'; g.fillRect(18, 18, 70, 8);
+    g.fillStyle = 'rgba(130,130,132,.50)';
+    for (let i = 0; i < 11; i++) g.fillRect(18, 44 + i * 14, 100 + (i % 3) * 8, 4);
+    g.fillStyle = 'rgba(70,120,190,.55)'; g.fillRect(18, 196, 52, 8);
+  });
+  tex.paper.wrapS = tex.paper.wrapT = THREE.ClampToEdgeWrapping;
 
   /* 창가 햇살 번짐 (바닥에 얹는 소프트 그라디언트) */
   tex.sun = canvasTexture(256, 256, (g) => {
@@ -375,7 +480,7 @@ function blockSolid(parent, x0, x1, y0, y1, fz, M, mat = null) {
 
 function plinthSolid(parent, x0, x1, fz, M) {
   const d = Math.max(0.05, fz - 0.06);
-  addBox(parent, x1 - x0, 0.068, d, M.dark, (x0 + x1) / 2, 0.034, d / 2, { cast: false });
+  addBox(parent, x1 - x0, 0.068, d, M.toe || M.dark, (x0 + x1) / 2, 0.034, d / 2, { cast: false });
 }
 
 function tallColumn(parent, x0, x1, fz, M, cols = 1, cuts = [1.17]) {
@@ -384,154 +489,256 @@ function tallColumn(parent, x0, x1, fz, M, cols = 1, cuts = [1.17]) {
   doorCuts(parent, x0, x1, DOOR_BOT, DOOR_TOP, cuts, cols, fz, M);
 }
 
-/* ─────────────── MATERIALS ─────────────── */
+/* ─────────────── MATERIALS (v2.2 · 실제 모델하우스 팔레트) ─────────────── */
 function makeMaterials() {
   return {
-    cab: new THREE.MeshStandardMaterial({ color: '#CFC6B7', roughness: 0.72 }),
-    cabSide: new THREE.MeshStandardMaterial({ color: '#BBB2A3', roughness: 0.78 }),
+    cab: new THREE.MeshStandardMaterial({ color: '#C4BCB1', roughness: 0.72 }),          // 웜 라이트 타우프-그레이지
+    cabSide: new THREE.MeshStandardMaterial({ color: '#B3ABA0', roughness: 0.78 }),
+    toe: new THREE.MeshStandardMaterial({ color: '#8D857B', roughness: 0.80 }),          // 한 단계 짙은 타우프 그레이 토킥
     dark: new THREE.MeshStandardMaterial({ color: '#2C2A27', roughness: 0.92 }),
-    wall: new THREE.MeshStandardMaterial({ color: '#E5E0D7', roughness: 0.95 }),
-    cavity: new THREE.MeshStandardMaterial({ color: '#D5CFC4', roughness: 0.86 }),
+    wall: new THREE.MeshStandardMaterial({ color: '#C4BCB1', roughness: 0.86 }),         // 동측 냉장고장 벽면 패널
+    cavity: new THREE.MeshStandardMaterial({ color: '#D2CBC0', roughness: 0.86 }),
     oak: new THREE.MeshStandardMaterial({ map: tex.oak, color: '#D8C7B2', roughness: 0.62 }),
-    quartz: new THREE.MeshStandardMaterial({ color: '#ECEAE4', roughness: 0.24, envMapIntensity: 0.75 }),
-    marble: new THREE.MeshStandardMaterial({ map: tex.marble, color: '#EDECE8', roughness: 0.30 }),
-    floor: new THREE.MeshStandardMaterial({ map: tex.floor, roughness: 0.36, envMapIntensity: 0.7 }),
-    ceil: new THREE.MeshStandardMaterial({ color: '#EFECE6', roughness: 0.95 }),
-    led: new THREE.MeshBasicMaterial({ color: '#FFE8BF', toneMapped: false }),
+    quartz: new THREE.MeshStandardMaterial({ color: '#F3F1ED', roughness: 0.24, envMapIntensity: 0.75 }),
+    marble: new THREE.MeshStandardMaterial({ map: tex.marble, roughness: 0.30, envMapIntensity: 0.55 }),
+    floor: new THREE.MeshStandardMaterial({ map: tex.floor, color: '#F0DFC4', roughness: 0.58, envMapIntensity: 0.5 }),
+    ceil: new THREE.MeshStandardMaterial({ color: '#EAE6DF', roughness: 0.95, emissive: '#EAE6DF', emissiveIntensity: 0.66 }),
+    led: new THREE.MeshBasicMaterial({ color: '#FFF3DC', toneMapped: false }),
+    ceilTrim: new THREE.MeshStandardMaterial({ color: '#D8D2C8', roughness: 0.8 }),
+    trim: new THREE.MeshStandardMaterial({ color: '#F0EDE7', roughness: 0.55 }),
+    doorLeaf: new THREE.MeshStandardMaterial({ color: '#EDEAE3', roughness: 0.6 }),
+    utilWall: new THREE.MeshStandardMaterial({ color: '#8B857D', roughness: 0.92 }),
+    utilFloor: new THREE.MeshStandardMaterial({ color: '#7F7B74', roughness: 0.88 }),
+    steel: new THREE.MeshStandardMaterial({ color: '#C7CACE', metalness: 0.86, roughness: 0.28, envMapIntensity: 1.1 }),
+    steelBrushed: new THREE.MeshStandardMaterial({ map: tex.hood, color: '#F2F4F6', metalness: 0.32, roughness: 0.28, envMapIntensity: 2.0 }),
+    steelDark: new THREE.MeshStandardMaterial({ color: '#7A7E83', metalness: 0.75, roughness: 0.32 }),
+    ovenFrame: new THREE.MeshStandardMaterial({ color: '#17181A', metalness: 0.45, roughness: 0.42 }),
+    blackGlass: new THREE.MeshPhysicalMaterial({ color: '#0C0C0D', metalness: 0.1, roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.9 }),
+    cooktopTop: new THREE.MeshStandardMaterial({ map: tex.cooktop, roughness: 0.08, metalness: 0.1, envMapIntensity: 0.7 }),
+    pot: new THREE.MeshStandardMaterial({ color: '#232221', roughness: 0.5, metalness: 0.4 }),
+    paper: new THREE.MeshStandardMaterial({ map: tex.paper, roughness: 0.85 }),
+    labelBlue: new THREE.MeshStandardMaterial({ color: '#2F6FB0', roughness: 0.5 }),
   };
 }
 
-/* ─────────────── ROOM (floor · walls · portal · ceiling · counter) ─────────────── */
-function buildRoom(parent, W, M, fz) {
-  // floor
+/* ─────────────── ROOM (v2.2 · 실제 84B 배치: 북측 조리대 왼쪽 벽 + 동측 냉장고장 + 다용도실 문) ─────────────── */
+function buildRoom(parent, W, M) {
+  const half = W / 2;
+  const xCorner = -half;
+  const xDoor0 = xCorner + COOK_D;          // 다용도실 문 개구부 시작(왼쪽) — 북측 조리대 깊이만큼 코너에서 떨어짐
+  const xDoor1 = xDoor0 + DOOR_W;
+  const xPanel1 = xDoor1 + PANEL_W;         // 이 지점부터 냉장고장 캐비닛 벽면
+  const DOOR_H = 2.30;
+
+  // ── 바닥: 강마루 (warm pale-oak plank) ──
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), M.floor);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, 3.0);
   floor.receiveShadow = true;
   parent.add(floor);
 
-  // ceiling
+  // ── 천장: 클린 매트 오프화이트 ──
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), M.ceil);
   ceil.rotation.x = Math.PI / 2;
   ceil.position.set(0, 2.45, 3.0);
   parent.add(ceil);
 
-  // back wall
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.2), M.wall);
-  back.position.set(0, 1.6, -0.45);
-  back.receiveShadow = true;
-  parent.add(back);
+  // ── 북측 주방 벽(왼쪽 벽): 화이트-아이보리 포세린 슬래브 + 따뜻한 대각 결 ──
+  const nw = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.45), M.marble);
+  nw.rotation.y = Math.PI / 2;
+  nw.position.set(-half, 1.225, BACK_Z + 2.4);
+  nw.receiveShadow = true;
+  parent.add(nw);
 
-  // right perpendicular wall (L자 조리대 벽)
-  const rw = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 3.2), M.wall);
-  rw.rotation.y = -Math.PI / 2;
-  rw.position.set(W / 2, 1.6, 1.95);
-  rw.receiveShadow = true;
-  parent.add(rw);
+  // ── 동측(냉장고장) 벽면 — 왼쪽 끝에 다용도실 풀하이트 문 개구부, 오른쪽은 평벽 패널 ──
+  const wallT = 0.14, wallH = 3.0, wallY = 1.5, wallZ = BACK_Z - wallT / 2;
+  addBox(parent, xDoor0 + 11, wallH, wallT, M.wall, (xDoor0 - 11) / 2, wallY, wallZ, { cast: false });
+  addBox(parent, 11 - xDoor1, wallH, wallT, M.wall, (xDoor1 + 11) / 2, wallY, wallZ, { cast: false });
+  addBox(parent, DOOR_W, wallH - DOOR_H, wallT, M.wall, (xDoor0 + xDoor1) / 2, (DOOR_H + wallH) / 2, wallZ, { cast: false });
 
-  // ── left sunlit portal (창가 느낌의 밝은 개구부) ──
-  const px0 = -W / 2 - 2.5, px1 = -W / 2 - 0.46;
+  // 다용도실 리세스(문 안쪽 어두운 실내) — 바닥·옆벽·뒷벽·천장
+  const uD = 1.15, uCX = (xDoor0 + xDoor1) / 2;
+  const uFloor = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, uD), M.utilFloor);
+  uFloor.rotation.x = -Math.PI / 2;
+  uFloor.position.set(uCX, 0.003, BACK_Z - uD / 2);
+  parent.add(uFloor);
+  const uCeil = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, uD), M.utilWall);
+  uCeil.rotation.x = Math.PI / 2;
+  uCeil.position.set(uCX, DOOR_H, BACK_Z - uD / 2);
+  parent.add(uCeil);
+  addBox(parent, DOOR_W + 0.12, 2.6, 0.05, M.utilWall, uCX, 1.3, BACK_Z - uD - 0.025, { cast: false });
+  addBox(parent, 0.05, 2.6, uD, M.utilWall, xDoor0 - 0.025, 1.3, BACK_Z - uD / 2, { cast: false });
+  addBox(parent, 0.05, 2.6, uD, M.utilWall, xDoor1 + 0.025, 1.3, BACK_Z - uD / 2, { cast: false });
+
+  // 문틀 트림 (화이트) + 다용도실 문짝(안쪽으로 90° 열림)
+  const fT = 0.055;
+  addBox(parent, fT, DOOR_H + fT, 0.05, M.trim, xDoor0 - fT / 2 + 0.012, (DOOR_H + fT) / 2, BACK_Z + 0.006, { cast: false });
+  addBox(parent, fT, DOOR_H + fT, 0.05, M.trim, xDoor1 + fT / 2 - 0.012, (DOOR_H + fT) / 2, BACK_Z + 0.006, { cast: false });
+  addBox(parent, DOOR_W + fT * 2, fT, 0.05, M.trim, uCX, DOOR_H + fT / 2 - 0.004, BACK_Z + 0.006, { cast: false });
+  addBox(parent, 0.02, DOOR_H, wallT + 0.02, M.trim, xDoor0 + 0.01, DOOR_H / 2, BACK_Z - wallT / 2, { cast: false });
+  addBox(parent, 0.02, DOOR_H, wallT + 0.02, M.trim, xDoor1 - 0.01, DOOR_H / 2, BACK_Z - wallT / 2, { cast: false });
+  addBox(parent, DOOR_W, 0.02, wallT + 0.02, M.trim, uCX, DOOR_H - 0.01, BACK_Z - wallT / 2, { cast: false });
+  // 열린 문짝 (힌지: 남쪽 문틀, 안쪽으로 열려 있음)
+  const leafW = 0.80, leafH = DOOR_H - 0.05, leafT = 0.036;
+  addBox(parent, leafT, leafH, leafW, M.doorLeaf, xDoor1 - 0.085, leafH / 2 + 0.01, BACK_Z - leafW / 2 - 0.02, { cast: false });
+  addBox(parent, 0.018, 0.11, 0.012, M.steelDark, xDoor1 - 0.112, 1.05, BACK_Z - leafW + 0.075, { cast: false });
+
+  // 문틀 ↔ 냉장고장 사이 평벽 패널에 붙은 안내문 2장
+  const paperX = xDoor1 + PANEL_W / 2;
+  const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.205, 0.29), M.paper);
+  p1.position.set(paperX, 1.60, BACK_Z + 0.004); parent.add(p1);
+  const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.205, 0.235), M.paper);
+  p2.position.set(paperX, 1.30, BACK_Z + 0.004); parent.add(p2);
+
+  // ── 오른쪽(남측) 밝은 개구부 — 거실/발코니 쪽 자연광 ──
+  const px0 = half + 0.46, px1 = half + 2.5;
   const pcx = (px0 + px1) / 2, pw = px1 - px0;
   const glowMat = new THREE.MeshBasicMaterial({ color: '#FFF9EF', toneMapped: false });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(pw, 2.34), glowMat);
-  glow.position.set(pcx, 1.2, -0.44);
+  glow.position.set(pcx, 1.2, BACK_Z + 0.008);
   parent.add(glow);
-  // soft daylight gradient inner (slightly warmer bottom)
-  const trim = new THREE.MeshStandardMaterial({ color: '#F2EFE9', roughness: 0.9 });
-  addBox(parent, 0.10, 2.46, 0.16, trim, px0, 1.23, -0.37);
-  addBox(parent, 0.10, 2.46, 0.16, trim, px1, 1.23, -0.37);
-  addBox(parent, pw + 0.10, 0.10, 0.16, trim, pcx, 2.38, -0.37);
-  addBox(parent, 0.055, 2.30, 0.10, trim, px0 + pw * 0.60, 1.17, -0.39);
-  addBox(parent, pw, 0.05, 0.10, trim, pcx, 1.92, -0.39);
-  // white pillar between portal and cabinetry
-  addBox(parent, 0.46, 2.45, 0.34, trim, -W / 2 - 0.23, 1.225, -0.28);
+  addBox(parent, 0.10, 2.46, 0.16, M.trim, px0, 1.23, BACK_Z + 0.08, { cast: false });
+  addBox(parent, 0.10, 2.46, 0.16, M.trim, px1, 1.23, BACK_Z + 0.08, { cast: false });
+  addBox(parent, pw + 0.10, 0.10, 0.16, M.trim, pcx, 2.38, BACK_Z + 0.08, { cast: false });
+  addBox(parent, 0.055, 2.30, 0.10, M.trim, px0 + pw * 0.40, 1.17, BACK_Z + 0.06, { cast: false });
+  addBox(parent, pw, 0.05, 0.10, M.trim, pcx, 1.92, BACK_Z + 0.06, { cast: false });
+  // 흰 기둥 (캐비닛 벽과 개구부 사이)
+  addBox(parent, 0.46, 2.45, 0.34, M.trim, half + 0.23, 1.225, BACK_Z + 0.17, { cast: false });
 
-  // sun wash on the floor
+  // 창가 햇살이 바닥에 떨어지는 소프트 그라디언트
   const sun = new THREE.Mesh(
     new THREE.PlaneGeometry(3.2, 2.6),
-    new THREE.MeshBasicMaterial({ map: tex.sun, transparent: true, opacity: 0.30, depthWrite: false, blending: THREE.AdditiveBlending })
+    new THREE.MeshBasicMaterial({ map: tex.sun, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending })
   );
   sun.rotation.x = -Math.PI / 2;
-  sun.rotation.z = -0.55;
-  sun.position.set(-W / 2 - 0.5, 0.004, 1.6);
+  sun.rotation.z = 0.55;
+  sun.position.set(half + 0.5, 0.004, 1.6);
   parent.add(sun);
 
-  // ── ceiling bulkhead + downlights ──
-  const bx0 = -W / 2 - 0.9, bx1 = W / 2 + 0.02;
-  addBox(parent, bx1 - bx0, 0.06, 1.55, M.ceil, (bx0 + bx1) / 2, 2.43, 0.30, { cast: false });
+  // ── 천장: 북측 주방 벽을 따라가는 슬림 매립형 선형 조명 바 ──
+  const stripX = -half + 0.40, stripLen = 2.5, stripZ = 0.95;
+  addBox(parent, 0.085, 0.006, stripLen, M.ceilTrim, stripX, 2.447, stripZ, { cast: false, receive: false });
+  addBox(parent, 0.042, 0.004, stripLen - 0.10, M.led, stripX, 2.443, stripZ, { cast: false, receive: false });
 
-  const downMat = new THREE.MeshBasicMaterial({ color: '#FFF1D6', toneMapped: false });
-  const ringMat = new THREE.MeshStandardMaterial({ color: '#E2DED6', roughness: 0.8 });
-  const xs = [-W / 2 + 0.55, -W * 0.12, W * 0.12, W / 2 - 0.55];
-  for (const x of xs) {
-    const dm = new THREE.Mesh(new THREE.CircleGeometry(0.042, 24), downMat);
-    dm.rotation.x = Math.PI / 2; dm.position.set(x, 2.3985, 0.48); parent.add(dm);
-    const rg = new THREE.Mesh(new THREE.RingGeometry(0.042, 0.062, 24), ringMat);
-    rg.rotation.x = Math.PI / 2; rg.position.set(x, 2.398, 0.48); parent.add(rg);
+  // ── 실내 조명: 냉장고장 캐비닛 앞면 + 북측 조리대를 비추는 스폿 ──
+  const cabCX = xPanel1 + 1.5;
+  for (const dx of [-1.0, 0.0, 1.0]) {
+    const sp = new THREE.SpotLight('#FFEBD0', 5.2, 4.8, 0.72, 0.92, 2);
+    sp.position.set(cabCX + dx, 2.38, 0.62);
+    sp.target.position.set(cabCX + dx, 0.5, 0.80);
+    parent.add(sp, sp.target);
   }
-  // warm pools on the cabinetry fronts (downlight spots)
-  for (const x of [-W * 0.30, 0, W * 0.30]) {
-    const sp = new THREE.SpotLight('#FFEBD0', 5.6, 4.8, 0.70, 0.92, 2);
-    sp.position.set(x, 2.38, 0.52);
-    sp.target.position.set(x, 0.5, 0.76);
+  for (const dz2 of [0.45, 1.70]) {
+    const sp = new THREE.SpotLight('#FFF0DA', 4.6, 4.2, 0.85, 0.92, 2);
+    sp.position.set(-half + 0.62, 2.38, dz2);
+    sp.target.position.set(-half + 0.34, 0.95, dz2);
     parent.add(sp, sp.target);
   }
 
-  buildCounter(parent, W, fz, M);
+  buildNorthCounter(parent, W, M);
 }
 
-/* L자 조리대 (오른쪽 벽) — 로컬 +Z가 실내(-X) 방향, 로컬 +X가 실내 +Z 방향
-   카운터는 탑 캐비닛 앞면(=fz)에서 시작해 앞으로 이어진다. */
-function buildCounter(parent, W, fz, M) {
+/* ─────────────── 북측 주방 조리대 (v2.2 · 실제 모델하우스 사진 그대로) ───────────────
+   왼쪽 벽(x = -W/2)에 붙어 z = -0.45(벽 코너) → 2.55 남쪽으로 이어진다.
+   모듈(벽 코너부터): [코너장 0.65][오븐·인덕션 0.60][수납장 0.60][식세기 0.60][끝 수납장 0.55] */
+function buildNorthCounter(parent, W, M) {
   const cg = new THREE.Group();
-  cg.position.set(W / 2, 0, 0);
-  cg.rotation.y = -Math.PI / 2;
+  cg.position.set(-W / 2, 0, 0);
+  cg.rotation.y = -Math.PI / 2;   // 로컬 +x → 월드 +z(조리대 길이), 로컬 +z → 월드 -x(벽 안쪽)
   parent.add(cg);
-  const inner = new THREE.Group();
-  inner.position.x = fz;
-  cg.add(inner);
-  const CL = 2.55;
+  const dz = (d) => -d;           // 벽에서 실내로 들어오는 깊이 d → 로컬 z 좌표
 
-  // base carcass + plinth
-  addBox(inner, CL, 0.80, 0.60, M.cabSide, CL / 2, 0.47, 0.30);
-  addBox(inner, CL, 0.07, 0.50, M.dark, CL / 2, 0.035, 0.31, { cast: false });
-  // fronts
-  doorGrid(inner, 0.006, CL - 0.006, 0.648, 0.866, 4, 1, 0.62, M);
-  doorGrid(inner, 0.006, CL - 0.006, 0.082, 0.638, 4, 1, 0.62, M);
-  // countertop (white quartz)
-  addBox(inner, CL, 0.036, 0.675, M.quartz, CL / 2, 0.888, 0.3375);
-  // backsplash (marble)
-  const bs = new THREE.Mesh(new THREE.PlaneGeometry(CL, 0.62), M.marble);
-  bs.position.set(CL / 2, 0.905 + 0.31, 0.012);
-  inner.add(bs);
-  // sink hint
-  const steel = new THREE.MeshStandardMaterial({ color: '#B9BEC3', metalness: 0.88, roughness: 0.28 });
-  addBox(inner, 0.64, 0.005, 0.42, steel, 0.78, 0.9075, 0.40, { cast: false });
-  addBox(inner, 0.58, 0.004, 0.36, new THREE.MeshStandardMaterial({ color: '#868D93', metalness: 0.8, roughness: 0.5 }), 0.78, 0.9045, 0.40, { cast: false });
-  // faucet
-  const f1 = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.023, 0.27, 20), steel);
-  f1.position.set(0.78, 1.045, 0.09); f1.castShadow = true; inner.add(f1);
-  const f2 = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.24, 16), steel);
-  f2.rotation.x = Math.PI / 2; f2.position.set(0.78, 1.175, 0.205); f2.castShadow = true; inner.add(f2);
-  const f3 = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.055, 16), steel);
-  f3.position.set(0.78, 1.152, 0.31); inner.add(f3);
-  // upper cabinets
-  addBox(inner, CL, 0.85, 0.33, M.cabSide, CL / 2, 1.975, 0.165);
-  doorCuts(inner, 0.0, CL, 1.558, 2.395, [], 4, 0.36, M);
-  // LED strip under upper cabinets
-  addBox(inner, CL - 0.14, 0.012, 0.03, M.led, CL / 2, 1.547, 0.33, { cast: false, receive: false });
-  // warm LED point lights
-  for (const z of [0.62, 1.85]) {
-    const pl = new THREE.PointLight('#FFDDAD', 1.1, 1.8, 2);
-    pl.position.set(z, 1.44, 0.26);
-    inner.add(pl);
+  const z0 = COOK_START_Z;        // -0.45 (동측 벽 코너)
+  const CL = COOK_LEN;            // 3.0
+  const zc = z0 + CL / 2, len = CL;
+  const DEP = 0.60, topY = 0.906;
+
+  // 몸통 · 토킥(짙은 타우프 그레이, 50mm 들어간 형태) · 상판(밝은 웜화이트 쿼츠)
+  addBox(cg, len, 0.80, 0.56, M.cabSide, zc, 0.47, dz(0.30));
+  addBox(cg, len, 0.075, 0.50, M.toe, zc, 0.0375, dz(0.30), { cast: false });
+  addBox(cg, len, 0.038, 0.63, M.quartz, zc, 0.887, dz(0.315));
+  addBox(cg, len, 0.008, 0.010, M.dark, zc, 0.864, dz(0.612), { cast: false, receive: false });
+  // 남쪽 끝 마감 패널
+  addBox(cg, 0.019, 0.86, DEP, M.cabSide, z0 + CL - 0.01, 0.47, dz(0.30));
+
+  // 도어/서랍 전면 패널 헬퍼 (로컬 z = -depth 가 앞면)
+  const front = (za, zb, ya, yb, mat = M.cab, gap = 0.0045, thick = 0.019, depth = 0.60) => {
+    const w = zb - za, h = yb - ya;
+    addBox(cg, w, h, 0.004, M.dark, (za + zb) / 2, (ya + yb) / 2, dz(depth - thick - 0.002), { cast: false, receive: false });
+    addBox(cg, w - gap * 2, h - gap * 2, thick, mat, (za + zb) / 2, (ya + yb) / 2, dz(depth - thick / 2), { cast: false });
+  };
+
+  const b0 = z0, b1 = z0 + 0.65, b2 = z0 + 1.25, b3 = z0 + 1.85, b4 = z0 + 2.45, b5 = z0 + 3.00;
+
+  // [1] 코너 수납장 0.65
+  front(b0 + 0.002, b1 - 0.002, 0.085, 0.618);
+  front(b0 + 0.002, b1 - 0.002, 0.626, 0.860);
+  // [2] 빌트인 오븐 + 인덕션 모듈 0.60
+  front(b1 + 0.002, b1 + 0.022, 0.085, 0.860, M.cab, 0.002);
+  front(b2 - 0.022, b2 - 0.002, 0.085, 0.860, M.cab, 0.002);
+  front(b1 + 0.022, b2 - 0.022, 0.085, 0.252);                 // 오븐 아래 서랍
+  const omC = (b1 + b2) / 2;                                     // 0.50
+  const ovW = 0.556, ovB = 0.258, ovT = 0.836, ovH = ovT - ovB;
+  addBox(cg, ovW, ovH, 0.024, M.ovenFrame, omC, (ovB + ovT) / 2, dz(0.60 - 0.012), { cast: false });   // 프레임
+  addBox(cg, ovW - 0.045, ovH - 0.155, 0.010, M.blackGlass, omC, (ovB + ovT) / 2 - 0.035, dz(0.60 + 0.004), { cast: false }); // 블랙 글라스
+  addBox(cg, ovW - 0.045, 0.085, 0.008, M.blackGlass, omC, ovT - 0.075, dz(0.60 + 0.003), { cast: false }); // 상단 컨트롤 스트립
+  addBox(cg, 0.075, 0.030, 0.004, new THREE.MeshBasicMaterial({ color: '#E7E1D2', toneMapped: false }), omC + 0.13, ovT - 0.075, dz(0.60 + 0.008), { cast: false, receive: false }); // 표시창
+  // 오븐 손잡이 바 (수평, 다크 스틸)
+  const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, ovW - 0.09, 18), M.steelDark);
+  hb.rotation.z = Math.PI / 2; hb.position.set(omC, ovT - 0.018, dz(0.60 + 0.030)); hb.castShadow = true; cg.add(hb);
+  for (const sx of [-1, 1]) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.030, 12), M.steelDark);
+    st.rotation.x = Math.PI / 2; st.position.set(omC + sx * (ovW / 2 - 0.085), ovT - 0.018, dz(0.60 + 0.016)); cg.add(st);
   }
+  // [3] 수납장 0.60
+  front(b2 + 0.002, b3 - 0.002, 0.085, 0.618);
+  front(b2 + 0.002, b3 - 0.002, 0.626, 0.860);
+  // [4] 빌트인 식세기 0.60 — 오븐 왼쪽(남쪽). 상단 가로 손잡이 홈이 있는 플랫 패널
+  front(b3 + 0.002, b4 - 0.002, 0.085, 0.852, M.cab, 0.0045, 0.019, 0.598);
+  addBox(cg, 0.562, 0.020, 0.012, M.steelDark, (b3 + b4) / 2, 0.782, dz(0.60 + 0.006), { cast: false });
+  addBox(cg, 0.562, 0.034, 0.006, M.cabSide, (b3 + b4) / 2, 0.806, dz(0.60 - 0.003), { cast: false });
+  // [5] 끝 수납장 0.55
+  front(b4 + 0.002, b5 - 0.002, 0.085, 0.618);
+  front(b4 + 0.002, b5 - 0.002, 0.626, 0.860);
+
+  // 인덕션 쿡탑 상판 (블랙 글라스 + 존 표시 텍스처) + 검정 냄비
+  const ctW = 0.58, ctD = 0.52;
+  addBox(cg, ctW, 0.008, ctD, M.blackGlass, omC, topY + 0.004, dz(0.30), { cast: false });
+  const ctTop = new THREE.Mesh(new THREE.PlaneGeometry(ctW, ctD), M.cooktopTop);
+  ctTop.rotation.x = -Math.PI / 2;
+  ctTop.position.set(omC, topY + 0.0085, dz(0.30)); cg.add(ctTop);
+  // 냄비 (검정, 뚜껑 + 손잡이 2개)
+  const potX = omC, potZ = dz(0.34), potY = topY + 0.0085;
+  const potBody = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.096, 0.112, 40), M.pot);
+  potBody.position.set(potX, potY + 0.056, potZ); potBody.castShadow = true; cg.add(potBody);
+  const potLid = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.014, 40), M.pot);
+  potLid.position.set(potX, potY + 0.118, potZ); potLid.castShadow = true; cg.add(potLid);
+  const potKnob = new THREE.Mesh(new THREE.SphereGeometry(0.016, 18, 12), M.pot);
+  potKnob.position.set(potX, potY + 0.136, potZ); potKnob.castShadow = true; cg.add(potKnob);
+  for (const sx of [-1, 1]) {
+    const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.014, 0.036), M.pot);
+    hdl.position.set(potX + sx * 0.118, potY + 0.086, potZ); cg.add(hdl);
+  }
+
+  // 브러시드 스테인리스 사각 침니형 레인지후드 (쿡탑 바로 위 · 상부장 없음)
+  const hdW = 0.60, hdD = 0.46, hdH = 0.72, hdB = 1.58;
+  addBox(cg, hdW, hdH, hdD, M.steelBrushed, omC, hdB + hdH / 2, dz(hdD / 2));
+  addBox(cg, hdW + 0.028, 0.034, hdD + 0.022, M.steelBrushed, omC, hdB + 0.017, dz(hdD / 2 + 0.011));
+  addBox(cg, hdW - 0.09, 0.006, hdD - 0.09, M.dark, omC, hdB - 0.001, dz(hdD / 2), { cast: false });
+  // 작은 에너지 라벨 (앞면 왼쪽 아래)
+  addBox(cg, 0.062, 0.042, 0.003, M.labelBlue, omC - hdW / 2 + 0.058, hdB + 0.060, dz(hdD + 0.0015), { cast: false });
+
+  // 카운터 위 소품: 검정 페퍼밀 (벽 코너 쪽 끝)
+  const mill = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.030, 0.27, 20), M.pot);
+  mill.position.set(z0 + 0.13, topY + 0.135, dz(0.34)); mill.castShadow = true; cg.add(mill);
+  const millTop = new THREE.Mesh(new THREE.SphereGeometry(0.026, 16, 12), M.pot);
+  millTop.position.set(z0 + 0.13, topY + 0.282, dz(0.34)); cg.add(millTop);
 }
 
 /* ─────────────── CABINETRY WALL (3 options) ─────────────── */
 function buildWall(parent, W, fz, M) {
   const bs = bays();
-  let x = -W / 2;
+  let x = wallStartX(W);   // 다용도실 문 + 평벽 패널 오른쪽에서 시작
   const bayW = (i) => bs[i].w * MM;
 
   const topCab = (bi) => {
@@ -543,19 +750,16 @@ function buildWall(parent, W, fz, M) {
   };
 
   if (state.layoutId === 'kitchenfit') {
-    tallColumn(parent, x, x + 0.60, fz, M, 1); x += 0.60;
     buildBay(parent, 0, x, bayW(0), bs[0], fz, M); topCab(0);
     buildBay(parent, 1, x, bayW(1), bs[1], fz, M); topCab(1);
     tallColumn(parent, x, x + 1.20, fz, M, 2); x += 1.20;
     tallColumn(parent, x, x + 0.18, fz, M, 1, []); x += 0.18;
   } else if (state.layoutId === 'homebar') {
-    tallColumn(parent, x, x + 0.60, fz, M, 1); x += 0.60;
     buildHomebar(parent, x, 1.20, fz, M); x += 1.20;
     buildBay(parent, 0, x, bayW(0), bs[0], fz, M); topCab(0);
     tallColumn(parent, x, x + 0.66, fz, M, 1); x += 0.66;
     tallColumn(parent, x, x + 0.18, fz, M, 1, []); x += 0.18;
   } else {
-    tallColumn(parent, x, x + 0.30, fz, M, 1); x += 0.30;
     buildBay(parent, 0, x, bayW(0), bs[0], fz, M); topCab(0);
     buildBay(parent, 1, x, bayW(1), bs[1], fz, M); topCab(1);
     tallColumn(parent, x, x + 0.30, fz, M, 1); x += 0.30;
@@ -1212,11 +1416,11 @@ function build() {
   const bs = bays();
   normalizeBayDims();
   state.activeBay = clamp(state.activeBay, 0, bs.length - 1);
-  const W = layoutWidthMm() * MM;
+  const W = roomWidthMm() * MM;
   const fz = layoutDef().frontZ * MM;
   const M = makeMaterials();
 
-  buildRoom(dynamic, W, M, fz);
+  buildRoom(dynamic, W, M);
   buildWall(dynamic, W, fz, M);
   dynamic.updateMatrixWorld(true);
 
@@ -1268,24 +1472,25 @@ let camTween = { active: false };
 function applyPreset(name, instant = false) {
   state.preset = name;
   userOrbited = false;
-  const W = layoutWidthMm() * MM;
+  const W = roomWidthMm() * MM;
   const Wpx = stage.clientWidth || 1280, Hpx = stage.clientHeight || 800;
   const mob = isMobileMQ.matches;
   const railPx = mob ? 0 : 372;
   const aspectEff = Math.max(0.4, (Wpx - railPx) / Hpx);
   const t = Math.tan((camera.fov * Math.PI) / 360);
-  let fitW = W * 1.15;
-  if (mob) fitW = Math.max(W * 0.92, 3.05);          // 모바일: 키친핏 벽면 전체 + 우측 L자 조리대 일부까지 여유있게
+  // v2.2: 다용도실 문 + 평벽 패널 + 냉장고장(+ 오른쪽 팬트리)이 함께 들어오는 구도
+  let fitW = W * 0.93;
+  if (mob) fitW = Math.max(W * 0.80, 3.2);
   else if (aspectEff < 0.95) fitW = Math.min(fitW, 2.85);
   const distBase = Math.max(3.0 / 2 / t, fitW / 2 / (t * aspectEff));
 
   let dir, target = new THREE.Vector3(), k = 1;
   if (name === 'front') {
-    dir = new THREE.Vector3(0, 0.075, 1); target.set(mob ? 0.26 : 0, 1.2, 0.42); k = mob ? 1.0 : 1.055;
+    dir = new THREE.Vector3(0, 0.075, 1); target.set(mob ? -0.60 : -0.50, 1.2, 0.42); k = 1.0;
   } else if (name === 'diag') {
-    dir = new THREE.Vector3(-0.50, 0.24, 0.83); target.set(mob ? 0.22 : 0.0, 1.14, 0.34); k = 1.05;
+    dir = new THREE.Vector3(0.52, 0.26, 0.82); target.set(mob ? -0.52 : -0.46, 1.14, 0.30); k = 1.04;
   } else {
-    dir = new THREE.Vector3(-0.80, 0.14, 0.58); target.set(mob ? 0.14 : 0.05, 1.06, 0.55); k = 1.0;
+    dir = new THREE.Vector3(0.84, 0.14, 0.54); target.set(mob ? -0.30 : -0.12, 1.06, 0.52); k = 1.0;
   }
   dir.normalize();
   const dist = clamp(distBase * k, 1.9, 6.55);
