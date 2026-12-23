@@ -424,7 +424,9 @@ let bayAnchors = [];
 let needsRender = true;
 let needsBuild = false;
 
-const DOOR_TOP = 2.40;
+/* v2.8 · 공고문 공식 천장고 2,300mm (1층·기준층 동일) — 상부장·천장·조명을 이 높이에 맞춘다 */
+const CEIL_H = ((D.site && D.site.ceiling) || 2300) * MM;
+const DOOR_TOP = CEIL_H;
 const DOOR_BOT = 0.075;
 /* 도어 최대 개방각 ≈ 85°. 90° 미만이면 문이 힌지선을 넘지 않아 이웃 칸 도어와
    간섭·관통하지 않는다 (v1.2: 95° → 85° 로 줄여 나란한 두 칸의 도어 충돌 제거). */
@@ -549,16 +551,16 @@ function buildRoom(parent, W, fz, M) {
   floor.receiveShadow = true;
   parent.add(floor);
 
-  // ── 천장: 클린 매트 오프화이트 ──
+  // ── 천장: 클린 매트 오프화이트 (공식 천장고 2,300mm) ──
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), M.ceil);
   ceil.rotation.x = Math.PI / 2;
-  ceil.position.set(0, 2.45, 3.0);
+  ceil.position.set(0, CEIL_H, 3.0);
   parent.add(ceil);
 
   // ── 북측 주방 벽(왼쪽 벽): 화이트-아이보리 포세린 슬래브 + 따뜻한 대각 결 ──
-  const nw = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.45), M.marble);
+  const nw = new THREE.Mesh(new THREE.PlaneGeometry(4.8, CEIL_H), M.marble);
   nw.rotation.y = Math.PI / 2;
-  nw.position.set(-half, 1.225, fz + 2.1);
+  nw.position.set(-half, CEIL_H / 2, fz + 2.1);
   nw.receiveShadow = true;
   parent.add(nw);
 
@@ -616,22 +618,22 @@ function buildRoom(parent, W, fz, M) {
   sun.position.set(xRecessEnd + CORRIDOR_W * 0.58, 0.004, fz - 2.05);
   parent.add(sun);
 
-  // ── 천장: 북측 주방 벽을 따라가는 슬림 매립형 선형 조명 바 ──
+  // ── 천장: 북측 주방 벽을 따라가는 슬림 매립형 선형 조명 바 (천장 2,300 바로 아래) ──
   const stripX = -half + 0.40, stripLen = 2.5, stripZ = fz + 1.35;
-  addBox(parent, 0.085, 0.006, stripLen, M.ceilTrim, stripX, 2.447, stripZ, { cast: false, receive: false });
-  addBox(parent, 0.042, 0.004, stripLen - 0.10, M.led, stripX, 2.443, stripZ, { cast: false, receive: false });
+  addBox(parent, 0.085, 0.006, stripLen, M.ceilTrim, stripX, CEIL_H - 0.003, stripZ, { cast: false, receive: false });
+  addBox(parent, 0.042, 0.004, stripLen - 0.10, M.led, stripX, CEIL_H - 0.007, stripZ, { cast: false, receive: false });
 
-  // ── 실내 조명: 냉장고장 알코브 앞면 + 북측 조리대를 비추는 스폿 ──
+  // ── 실내 조명: 냉장고장 알코브 앞면 + 북측 조리대를 비추는 스폿 (천장 아래) ──
   const cabCX = xPanel1 + (recessWidthMm() * MM) / 2;
   for (const dx of [-0.58, 0.0, 0.58]) {
     const sp = new THREE.SpotLight('#FFEBD0', 5.2, 4.8, 0.72, 0.92, 2);
-    sp.position.set(cabCX + dx, 2.38, fz + 0.50);
+    sp.position.set(cabCX + dx, CEIL_H - 0.02, fz + 0.50);
     sp.target.position.set(cabCX + dx, 0.55, fz + 0.02);
     parent.add(sp, sp.target);
   }
   for (const dz2 of [fz + 0.62, fz + 1.78]) {
     const sp = new THREE.SpotLight('#FFF0DA', 4.6, 4.2, 0.85, 0.92, 2);
-    sp.position.set(-half + 0.62, 2.38, dz2);
+    sp.position.set(-half + 0.62, CEIL_H - 0.02, dz2);
     sp.target.position.set(-half + 0.34, 0.95, dz2);
     parent.add(sp, sp.target);
   }
@@ -688,27 +690,27 @@ function buildCorridor(parent, fz, xRecessEnd, M) {
   addBox(parent, fwW, 0.09, 0.014, M.trim, fwC, 0.045, fz + 0.007, { cast: false });       // 걸레받이
   addBox(parent, 0.030, H, 0.012, M.trim, fwX0 + 0.015, H / 2, fz + 0.006, { cast: false }); // 화이트 코너 몰딩
 
-  // ── 복도 끝 (현관 방향) — 밝은 자연광 개구부 ──
+  // ── 복도 끝 (현관 방향) — 밝은 자연광 개구부 (천장 2,300 높이에 맞춤) ──
   const etX0 = xC0, etX1 = xS + 0.12, etC = (etX0 + etX1) / 2, etW = etX1 - etX0;
   addBox(parent, etW, H, 0.10, M.wallMatte, etC, H / 2, zEnd - 0.05, { cast: false });
   const glowMat = new THREE.MeshBasicMaterial({ color: '#FFF9EF', toneMapped: false });
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(etW - 0.30, 2.34), glowMat);
-  glow.position.set(etC, 1.17, zEnd + 0.012);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(etW - 0.30, CEIL_H), glowMat);
+  glow.position.set(etC, CEIL_H / 2, zEnd + 0.012);
   parent.add(glow);
-  addBox(parent, 0.085, 2.48, 0.12, M.trim, etX0 + 0.245, 1.24, zEnd + 0.02, { cast: false });
-  addBox(parent, 0.085, 2.48, 0.12, M.trim, etX1 - 0.245, 1.24, zEnd + 0.02, { cast: false });
-  addBox(parent, etW - 0.30, 0.09, 0.12, M.trim, etC, 2.40, zEnd + 0.02, { cast: false });
-  addBox(parent, 0.055, 2.30, 0.14, M.trim, etC, 1.17, zEnd + 0.015, { cast: false });
+  addBox(parent, 0.085, CEIL_H, 0.12, M.trim, etX0 + 0.245, CEIL_H / 2, zEnd + 0.02, { cast: false });
+  addBox(parent, 0.085, CEIL_H, 0.12, M.trim, etX1 - 0.245, CEIL_H / 2, zEnd + 0.02, { cast: false });
+  addBox(parent, etW - 0.30, 0.09, 0.12, M.trim, etC, CEIL_H - 0.05, zEnd + 0.02, { cast: false });
+  addBox(parent, 0.055, CEIL_H, 0.14, M.trim, etC, CEIL_H / 2, zEnd + 0.015, { cast: false });
 
-  // 복도 천장 슬림 매립형 조명 바 (복도 중앙을 따라)
+  // 복도 천장 슬림 매립형 조명 바 (복도 중앙을 따라, 천장 2,300 바로 아래)
   const cMidX = (xC1 + xS) / 2;
-  addBox(parent, 0.060, 0.006, L - 0.9, M.ceilTrim, cMidX, 2.447, fz - L / 2, { cast: false, receive: false });
-  addBox(parent, 0.030, 0.004, L - 1.1, M.led, cMidX, 2.443, fz - L / 2, { cast: false, receive: false });
+  addBox(parent, 0.060, 0.006, L - 0.9, M.ceilTrim, cMidX, CEIL_H - 0.003, fz - L / 2, { cast: false, receive: false });
+  addBox(parent, 0.030, 0.004, L - 1.1, M.led, cMidX, CEIL_H - 0.007, fz - L / 2, { cast: false, receive: false });
 
-  // 복도 천장 스폿 조명 (북측 벽면·욕실1 문을 부드럽게 비춤)
+  // 복도 천장 스폿 조명 (북측 벽면·욕실1 문을 부드럽게 비춤 · 천장 아래)
   for (const dz of [fz - 1.15, fz - 2.55, fz - 3.75]) {
     const sp = new THREE.SpotLight('#FFEBD0', 3.4, 4.6, 0.86, 0.92, 2);
-    sp.position.set(xC1 + 0.46, 2.38, dz);
+    sp.position.set(xC1 + 0.46, CEIL_H - 0.02, dz);
     sp.target.position.set(xC1 + 0.30, 0.85, dz);
     parent.add(sp, sp.target);
   }
@@ -1675,7 +1677,7 @@ function syncUI() {
   el.prodName.textContent = p.kind === 'empty' ? `${bayLabel(state.activeBay)} · 비어 있음` : (p.brand ? `${p.brand} ${p.name}` : p.name);
   el.prodMeta.textContent = p.kind === 'empty'
     ? `${b.w} × ${b.d} × ${b.h} mm 빈 칸 · 가전을 골라 넣어 보세요`
-    : `예시 ${p.w} × ${p.d} × ${p.h} mm`;
+    : `${p.official ? '공식' : '예시'} ${p.w} × ${p.d} × ${p.h} mm`;
   el.statusBadge.dataset.level = c.level;
   el.statusBadge.innerHTML = `${IC[c.level] || ''}<span>${c.badge}</span>`;
 
@@ -1917,7 +1919,7 @@ function renderSearch() {
     const st = productStat(p);
     const on = p.id === b.productId;
     const name = p.brand ? `<span class="bd">${p.brand}</span>${p.name}` : p.name;
-    const meta = p.kind === 'empty' ? '가전 없이 칸을 비웁니다' : `예시 ${p.w} × ${p.d} × ${p.h} mm · ${p.note}`;
+    const meta = p.kind === 'empty' ? '가전 없이 칸을 비웁니다' : `${p.official ? '공식' : '예시'} ${p.w} × ${p.d} × ${p.h} mm · ${p.note}`;
     return `<button type="button" class="pitem ${on ? 'on' : ''}" data-pid="${p.id}">
       <span class="pico">${glyph(p)}</span>
       <span class="pinfo"><b>${name}</b><small>${meta}</small></span>
@@ -2646,6 +2648,10 @@ function geometryProbe() {
   const floorY = fHit ? Math.round(fHit.p.y * 1000) : null;
   const floorOak = !!(fHit && fHit.m && fHit.m.map === tex.floor);
 
+  // ── v2.8: 천장고 — 복도 위 빈 지점에서 위쪽(+y) 레이: 공고문 공식 2,300mm ──
+  const cUp = axisHit(xC1 + 0.20, 1.0, fz - 1.5, 0, 1, 0);
+  const ceilYmm = cUp ? Math.round(cUp.p.y * 1000) : null;
+
   // 벽면 구간(문틀 오른쪽 ~ 복도 앞)에서 평면보다 앞으로 나온 가장 앞쪽 면 (아치트라브 31mm 허용)
   const box = new THREE.Box3();
   let frontMost = -Infinity;
@@ -2659,6 +2665,7 @@ function geometryProbe() {
   const wallVals = ['doorWall', 'doorLintel', 'panel', 'topCab', 'wallAbove'].map((k) => faces[k]);
   return {
     layout: state.layoutId, fzMm: Math.round(fz * 1000), recessMm: recessWidthMm(), wallMm: roomWidthMm(),
+    ceilYmm,
     faces, wallSpreadMm: Math.round((Math.max(...wallVals) - Math.min(...wallVals)) * 100) / 100,
     frontMostMm: Math.round((frontMost - fz) * 10000) / 10,
     corridor: {
@@ -2669,11 +2676,37 @@ function geometryProbe() {
   };
 }
 
+/* v2.8 QA 훅 — 문 열기(≈85°) 상태의 도어별 월드 AABB와 상호 간섭(겹침) 여부 */
+function doorProbe() {
+  dynamic.updateMatrixWorld(true);
+  const boxOf = (p) => new THREE.Box3().setFromObject(p.obj);
+  const boxes = doorPivots.map((p, i) => {
+    const b = boxOf(p);
+    return {
+      i, type: p.type, rotDeg: p.type === 'swing' ? Math.round(Math.abs(p.obj.rotation.y) * 1800 / Math.PI) / 10 : 0,
+      min: b.min.toArray().map((v) => Math.round(v * 1000)), max: b.max.toArray().map((v) => Math.round(v * 1000)),
+    };
+  });
+  const overlaps = [];
+  for (let a = 0; a < doorPivots.length; a++) for (let b2 = a + 1; b2 < doorPivots.length; b2++) {
+    const A = boxOf(doorPivots[a]).expandByScalar(-0.0005);
+    const B = boxOf(doorPivots[b2]).expandByScalar(-0.0005);
+    if (A.intersectsBox(B)) overlaps.push([a, b2]);
+  }
+  return {
+    count: doorPivots.length,
+    maxDeg: boxes.reduce((m, b) => Math.max(m, b.rotDeg), 0),
+    overlaps, boxes,
+  };
+}
+
 /* ─────────────── TEST / QA HOOKS ─────────────── */
 window.IPJUFIT = {
   ready: false,
   state,
   geometryProbe,
+  doorProbe,
+  rules: { ceilMm: Math.round(CEIL_H * 1000), doorTopMm: Math.round(DOOR_TOP * 1000), doorOpenRad: DOOR_OPEN_MAX },
   bays,
   activeBayState,
   activeProduct,

@@ -1,12 +1,16 @@
 /* ==========================================================================
    집스펙 (ZIPSPEC) — 주방 냉장고장 1벽면 3D 프로토타입 · 데이터 (2026-12)
-   모든 치수는 "대표 규격 예시" 입니다. 사전점검 실측 전 임시값.
+   - 가전 치수(official): LG전자 공식 제품 스펙·설치가이드 기준 (2026-12 확인)
+   - 알코브 치수: 오산세교 힐데스하임 A20BL 본청약 입주자모집공고 + LG 공식 설치 기준,
+     사전점검(2027-01-09~11) 실측 전 설계 기준치
+   - 그 외 대표 규격(비-official) 항목은 기존처럼 "대표 규격 예시"
    ========================================================================== */
 window.IPJUFIT_DATA = {
   site: {
     complex: '오산세교 힐데스하임 84B',
     room: '주방 냉장고장',
-    honesty: '예시 치수 · 사전점검 실측 전',
+    ceiling: 2300,                 // 공고문 공식 천장고(mm) — 1층·기준층 동일 2,300
+    honesty: '실측 전 · 공식 기준',
   },
 
   /* 패널 색상 (냉장고 도어 마감) */
@@ -19,17 +23,21 @@ window.IPJUFIT_DATA = {
 
   /* 3가지 벽면 배치 옵션
      - frontZ: 캐비닛 도어 앞면까지의 기본 깊이(mm)
-     - bays  : 가전이 들어가는 칸(개구부)의 예시 실측값 (w 가로 · d 깊이 · h 높이) */
+     - bays  : 가전이 들어가는 칸(개구부) w 가로 · d 깊이 · h 높이 (mm)
+     - kitchenfit(옵션 2 · 4도어/3도어형) 기본값은 LG 공식 설치 기준:
+         · 칸 1: LG 빌트인 4도어 BC4S1AA1(914) + 본체 측면 16.5×2 = 947
+         · 칸 2: LG 빌트인 3도어 김치 BC3K1AA1(666) + 본체 측면 16.5×2 = 699
+         · 깊이 720 (공식 최소 700 · 720 설계 권장) / 높이 1,880 (제품 1,860 + 상단 20) */
   layouts: [
     {
       id: 'kitchenfit',
       name: '키친핏 빌트인',
-      sub: '4도어+김냉',
-      desc: '2칸 알코브 · 빌트인 4도어 · 키친핏 1도어 김치냉장고',
+      sub: 'LG 4도어+김냉',
+      desc: '2칸 알코브 · LG 빌트인 4도어 BC4S1AA1 · 빌트인 3도어 김치 BC3K1AA1',
       frontZ: 720,
       bays: [
-        { id: 'b1', label: '칸 1', w: 960, d: 720, h: 1900, productId: 'sam-kf4d' },
-        { id: 'b2', label: '칸 2', w: 660, d: 720, h: 1900, productId: 'sam-kimchi' },
+        { id: 'b1', label: '칸 1', w: 947, d: 720, h: 1880, productId: 'lg-bc4s1' },
+        { id: 'b2', label: '칸 2', w: 699, d: 720, h: 1880, productId: 'lg-bc3k1' },
       ],
     },
     {
@@ -55,8 +63,39 @@ window.IPJUFIT_DATA = {
     },
   ],
 
-  /* 가전 10종 — 대표 규격 예시 (브랜드 사진/로고 없음, 스펙 표기만) */
+  /* 가전 — 상단 5종은 공고문 옵션 모델(LG)의 공식 치수, 나머지는 대표 규격 예시 (사진/로고 없음, 스펙 표기만)
+     - official: true → 화면에 `공식` 표기 · 출처는 README v2.8 표 참조 */
   products: [
+    {
+      id: 'lg-bc4s1', brand: 'LG', name: '빌트인 4도어 BC4S1AA1',
+      w: 914, d: 698, h: 1860, kind: 'f4', doors: 4, surface: 'glass', finish: 'mist', official: true,
+      cats: ['4도어'], keywords: ['LG', '오브제컬렉션', '빌트인', 'BC4S1AA1', '613L', '4도어', '공고', '공식'],
+      note: 'LG 공식 스펙 · 613L · 상냉장/하냉동', protrude: false,
+    },
+    {
+      id: 'lg-bc3k1', brand: 'LG', name: '빌트인 3도어 김치 BC3K1AA1',
+      w: 666, d: 685, h: 1860, kind: 'f3', doors: 3, surface: 'glass', finish: 'mist', official: true,
+      cats: ['1도어/김냉'], keywords: ['LG', '오브제컬렉션', '빌트인', '김치', '김냉', '3도어', 'BC3K1AA1', '323L', '공고', '공식'],
+      note: 'LG 공식 스펙 · 323L · 김치 3도어', protrude: false,
+    },
+    {
+      id: 'lg-bc1l2', brand: 'LG', name: '컨버터블 냉장 1도어 BC1L2AA',
+      w: 595, d: 670, h: 1860, kind: 'f1', doors: 1, surface: 'glass', finish: 'mist', official: true,
+      cats: ['컨버터블'], keywords: ['LG', '오브제컬렉션', '컨버터블', '냉장', '1도어', 'BC1L2AA', '386L', '공고', '공식'],
+      note: 'LG 공식 스펙 · 냉장 전용 386L', protrude: false,
+    },
+    {
+      id: 'lg-bc1f2', brand: 'LG', name: '컨버터블 냉동 1도어 BC1F2AA',
+      w: 595, d: 670, h: 1860, kind: 'f1', doors: 1, surface: 'glass', finish: 'mist', official: true,
+      cats: ['컨버터블'], keywords: ['LG', '오브제컬렉션', '컨버터블', '냉동', '1도어', 'BC1F2AA', '321L', '공고', '공식'],
+      note: 'LG 공식 스펙 · 냉동 전용 321L', protrude: false,
+    },
+    {
+      id: 'lg-bc1k2', brand: 'LG', name: '컨버터블 김치 1도어 BC1K2AAC',
+      w: 595, d: 670, h: 1860, kind: 'f1', doors: 1, surface: 'glass', finish: 'mist', official: true,
+      cats: ['컨버터블'], keywords: ['LG', '오브제컬렉션', '컨버터블', '김치', '김냉', '1도어', 'BC1K2AAC', '324L', '공고', '공식'],
+      note: 'LG 공식 스펙 · 김치 전용 324L', protrude: false,
+    },
     {
       id: 'sam-kf4d', brand: '삼성', name: '비스포크 키친핏 4도어',
       w: 912, d: 678, h: 1853, kind: 'f4', doors: 4, surface: 'glass', finish: 'satin',
@@ -124,6 +163,7 @@ window.IPJUFIT_DATA = {
     { id: 'all',      name: '전체' },
     { id: '4도어',     name: '4도어' },
     { id: '1도어/김냉', name: '1도어/김냉' },
+    { id: '컨버터블',  name: '컨버터블' },
     { id: '기타',      name: '기타' },
     { id: 'protrude', name: '돌출 주의' },
   ],
@@ -138,11 +178,11 @@ window.IPJUFIT_DATA = {
   /* ==========================================================================
      v2.0 · 단지 / 타입 데이터
      - 면적·세대수·사전점검 일정: 청약홈 공고·보도 기준 (실데이터)
-     - 치수·배치: 사전점검 실측 전 · 예시
+     - 치수·배치: 사전점검 실측 전 · 공식 기준(LG 공식 스펙·설치가이드)
      ========================================================================== */
   dataNote: {
     official: '면적·세대수: 청약홈 공고·보도 기준 (합 715세대)',
-    example: '치수·배치: 실측 전 · 예시',
+    example: '치수·배치: 실측 전 · 공식 기준',
   },
 
   complexes: [
@@ -160,7 +200,7 @@ window.IPJUFIT_DATA = {
       status: 'live',
       badges: [
         { text: '3D 1타입', kind: 'emerald' },
-        { text: '실측 전 · 예시 치수', kind: 'warn' },
+        { text: '실측 전 · 공식 기준', kind: 'warn' },
       ],
       types: [
         { code: '69A', area: 69.71, households: 136 },
