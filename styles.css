@@ -914,3 +914,52 @@ svg { display: block; flex: none; }
 
 /* 영통자이 4타입 카드 — 공급 면적 토큰 줄바꿈 방지 */
 .nw { white-space: nowrap; }
+
+/* ─────────── 거실 3D (영통자이 84A) ─────────── */
+.screen-living.on { display: flex; overflow: hidden; background: #E9E5DE; }
+@media (max-width: 920px) { .screen-living.on { flex-direction: column; } }
+#stageLiving { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: #E9E5DE; }
+#glLiving { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.lv-opts { display: flex; flex-wrap: wrap; gap: 7px; }
+.lv-opts button {
+  padding: 9px 13px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: var(--card); color: var(--ink2); border: 1px solid var(--line2);
+}
+.lv-opts button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.lv-verdict { margin-top: 4px; padding: 13px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.lv-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13px; color: var(--sub); }
+.lv-row b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.lv-note { margin-top: 9px; padding: 9px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.5; }
+.lv-note.ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-line); }
+.lv-note.warn { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-line); }
+.lv-foot { margin-top: 11px; font-size: 11.5px; line-height: 1.6; color: var(--faint); }
+
+.screen-living .cam-pills button { padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--ink2); }
+.screen-living .cam-pills button.on { background: var(--ink); color: #fff; }
+.lv-actions { margin-top: 10px; }
+.lv-custom { padding: 12px 16px 4px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px; }
+.lv-custom-head { font-size: 12px; font-weight: 800; color: var(--sub); letter-spacing: .04em; }
+.lv-custom input[type="text"], .lv-custom-dims input {
+  width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line2);
+  background: #fff; font-size: 13.5px; color: var(--ink); outline: none;
+}
+.lv-custom-dims { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.lv-custom-dims label { font-size: 11.5px; font-weight: 700; color: var(--sub); display: flex; flex-direction: column; gap: 5px; }
+
+#lvLabels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lv-label {
+  position: absolute; transform: translate(-50%, -100%); white-space: nowrap;
+  padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+  background: rgba(255,255,255,.88); color: var(--ink); border: 1px solid var(--line2);
+  box-shadow: 0 6px 16px -8px rgba(17,24,39,.35); font-variant-numeric: tabular-nums;
+}
+
+.lv-room { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; }
+.lv-room input[type=number] { width: 76px; padding: 7px 8px; border: 1px solid var(--line2); border-radius: 9px; font: inherit; }
+.lv-check { display: inline-flex; gap: 5px; align-items: center; }
+@media (max-width: 640px) {
+  .lv-label { font-size: 10.5px; padding: 3px 7px; }
+}
+@media (max-width: 640px) {
+  .lv-panel { max-height: 58dvh; overflow-y: auto; }
+}

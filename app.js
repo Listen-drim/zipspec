@@ -2916,6 +2916,7 @@ const ROUTES = [
   { name: 'complex', screen: 'complex', re: /^\/complex\/([a-z0-9-]+)\/?$/ },
   { name: 'plan',    screen: 'plan',    re: /^\/plan\/([a-z0-9-]+)\/([A-Za-z0-9]+)\/?$/ },
   { name: 'kitchen', screen: 'kitchen', re: /^\/kitchen\/([a-z0-9-]+)\/([A-Za-z0-9]+)\/?$/ },
+  { name: 'living',  screen: 'living',  re: /^\/living\/([a-z0-9-]+)\/([A-Za-z0-9]+)\/?$/ },
 ];
 
 /* ─────────────── PLAN 2D — 오산세교 84B 정적 도면 + 영통자이 4타입 동적 도면 ─────────────── */
@@ -3053,10 +3054,10 @@ function applyRoute() {
     if (m[1] !== complexId) {
       try { history.replaceState(null, '', baseUrl() + '#/complex/' + complexId); } catch (e) { /* noop */ }
     }
-  } else if (route.name === 'plan' || route.name === 'kitchen') {
+  } else if (route.name === 'plan' || route.name === 'kitchen' || route.name === 'living') {
     const c = complexById(m[1]);
     const t = typeOf(c, m[2]);
-    const ok = !!(c && t && t.hasPlan && (route.name !== 'kitchen' || t.has3d));
+    const ok = !!(c && t && t.hasPlan && (route.name !== 'kitchen' || t.has3d) && (route.name !== 'living' || (m[1] === 'yeongtong-xi' && m[2] === '84A')));
     if (!ok) {
       const fallback = route.name === 'kitchen' ? OSAN_KITCHEN_ROUTE : planHash('osan-hildesheim', '84B');
       route = route.name === 'kitchen' ? ROUTES[3] : ROUTES[2];
@@ -3085,6 +3086,9 @@ function applyRoute() {
     const c = complexById(complexId);
     document.title = `${typeCode} 2D 도면 · ${c.name} · 집스펙 ZIPSPEC`;
     renderPlanScreen(c.id, typeCode);
+  }
+  if (name === 'living') {
+    document.title = '영통자이 센트럴파크 84A 거실 3D · 집스펙 ZIPSPEC';
   }
   if (name === 'kitchen') {
     kitchenCtx.complexId = complexId; kitchenCtx.typeCode = typeCode;

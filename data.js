@@ -246,4 +246,38 @@ window.IPJUFIT_DATA = {
       ],
     },
   ],
+
+  /* 거실 제품 — TV·소파 (냉장고 products와 같은 구조: w×d×h mm, official=공식/판매 스펙 확인)
+     TV 치수는 스탠드 제외 본체 기준, 소파는 외경 기준. 2026-12 웹 스펙 확인. */
+  livingCats: [
+    { id: 'all', name: '전체' },
+    { id: 'tv', name: 'TV' },
+    { id: 'sofa', name: '소파' },
+  ],
+  livingProducts: [
+    { id: 'lg-oled65c6', style: 'lg-oled', ref: 'https://cleanrental.co.kr/rental/goods/2365/LG-%EC%98%AC%EB%A0%88%EB%93%9C-evo-AI-%28%EC%8A%A4%ED%83%A0%EB%93%9C%ED%98%95%29',  kind: 'tv', brand: 'LG', name: '올레드 evo OLED65C6SNA', inch: 65, w: 1441, d: 45, h: 826, official: true,
+      cats: ['tv'], keywords: ['LG', '올레드', 'OLED', '65인치', '65'], note: 'OLED evo · 스탠드 제외' },
+    { id: 'sam-qn65', kind: 'tv', brand: '삼성', name: 'Neo QLED 65인치', inch: 65, w: 1446, d: 26, h: 829, official: true,
+      cats: ['tv'], keywords: ['삼성', '네오QLED', 'Neo', 'QLED', '65인치', '65'], note: 'Neo QLED · 스탠드 제외' },
+    { id: 'sam-qn75', style: 'samsung-neo', ref: 'https://price.enuri.com/catalog/147007198',  kind: 'tv', brand: '삼성', name: 'Neo QLED KQ75QNH80AFXKR', inch: 75, w: 1667, d: 52, h: 958, official: true,
+      cats: ['tv'], keywords: ['삼성', '네오QLED', 'Neo', 'QLED', '75인치', '75', 'KQ75QNH80'], note: 'Neo QLED · 스탠드 제외' },
+    { id: 'lg-oled77', kind: 'tv', brand: 'LG', name: '올레드 evo 77인치', inch: 77, w: 1712, d: 48, h: 982, official: false,
+      cats: ['tv'], keywords: ['LG', '올레드', 'OLED', '77인치', '77'], note: 'OLED evo · 대표 규격 예시' },
+    { id: 'sam-qn85', kind: 'tv', brand: '삼성', name: 'Neo QLED 85인치', inch: 85, w: 1892, d: 27, h: 1082, official: true,
+      cats: ['tv'], keywords: ['삼성', '네오QLED', 'Neo', 'QLED', '85인치', '85'], note: 'Neo QLED · 스탠드 제외' },
+    { id: 'lg-qned86', kind: 'tv', kindLabel: 'TV', brand: 'LG', name: 'QNED 86인치', inch: 86, w: 1927, d: 44, h: 1104, official: false,
+      cats: ['tv'], keywords: ['LG', 'QNED', '86인치', '86'], note: 'QNED · 대표 규격 예시' },
+    { id: 'jakomo-dears4', style: 'dears', ref: 'https://www.jakomo.co.kr/goods/goods_list.php?page=52&cateCd=009',  kind: 'sofa', brand: '자코모', name: '디얼스 데이위브 패브릭 4인용', seats: 4, w: 2900, d: 1000, h: 900, official: true,
+      cats: ['sofa'], keywords: ['자코모', '디얼스', '패브릭', '4인', '4인용'], note: '패브릭 · 좌방석 깊이 600' },
+    { id: 'jakomo-beya4', style: 'beya', ref: 'https://www.jakomo.co.kr/goods/goods_view.php?goodsNo=1000971903',  kind: 'sofa', brand: '자코모', name: '베야 젠위브 패브릭 4인용', seats: 4, w: 2920, d: 970, h: 880, official: true,
+      cats: ['sofa'], keywords: ['자코모', '베야', '젠위브', '패브릭', '4인', '4인용'], note: '패브릭 · 좌방석 깊이 630' },
+    { id: 'jakomo-eloa4', style: 'eloa', ref: 'https://www.enuri.com/detail.jsp?modelno=102607862',  kind: 'sofa', brand: '자코모', name: '엘로아 포위브 패브릭 4인용', seats: 4, w: 2850, d: 1010, h: 880, official: true,
+      cats: ['sofa'], keywords: ['자코모', '엘로아', '포위브', '패브릭', '4인', '4인용'], note: '기능성 패브릭' },
+    { id: 'hanssem-goose4', kind: 'sofa', brand: '한샘', name: '데일리 구스 모듈 패브릭 4인용', seats: 4, w: 2900, d: 1040, h: 850, official: false,
+      cats: ['sofa'], keywords: ['한샘', '데일리', '구스', '모듈', '패브릭', '4인', '4인용'], note: '모듈형 · 대표 규격 예시' },
+    { id: 'jakomo-couch4', kind: 'sofa', brand: '자코모', name: '시그니처 하이 코너카우치형 4인용', seats: 4, w: 3015, d: 1000, h: 980, chaise: 1950, official: true,
+      cats: ['sofa'], keywords: ['자코모', '시그니처', '카우치', '코너', '패브릭', '4인'], note: '코너카우치 · 카우치 깊이 1,950' },
+    { id: 'sofa-3rep', kind: 'sofa', brand: '', name: '3인 패브릭 소파 (대표 규격)', seats: 3, w: 2200, d: 950, h: 860, official: false,
+      cats: ['sofa'], keywords: ['3인', '3인용', '패브릭'], note: '대표 규격 예시' },
+  ],
 };
