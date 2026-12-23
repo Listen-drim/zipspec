@@ -2417,7 +2417,7 @@ function requestCtxFromEl(el) {
   if (kind === 'pin') {
     const pin = ds.reqPin || '';
     return {
-      kind, key: `pin:osan-hildesheim:84B:${pin}`,
+      kind, key: ds.reqKey || `pin:osan-hildesheim:84B:${pin}`,
       title: '준비 중 기능 요청', sub: '오산세교 힐데스하임 84B · 2D 도면',
       targetKicker: '요청 핀', targetMain: pin, targetSub: '아직 준비 중 · 이 위치의 실측·배치 도면 요청',
       summary: `오산세교 힐데스하임 84B · ${pin} 배치 요청`,

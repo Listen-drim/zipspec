@@ -905,3 +905,9 @@ svg { display: block; flex: none; }
   .pin .pe { font-size: 11px; margin-right: 1px; }
   .pin-active { height: 25px; padding: 0 9px 0 6px; font-size: 10.5px; }
 }
+/* v2.6 — 360px급(≤380px): 긴 '거실 (TV·소파)' 핀도 좌우 벽선 안에 들어오도록 핀 글자·여백만 축소 */
+@media (max-width: 380px) {
+  .pin { padding: 0 5px 0 4px; font-size: 9px; }
+  .pin .pe { font-size: 10px; }
+  .pin-active { padding: 0 7px 0 5px; font-size: 9.5px; }
+}
