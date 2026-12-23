@@ -28,7 +28,17 @@ const state = {
   searchQ: '',
 };
 
-/* 칸별 상태 (레이아웃별로 편집값 유지) */
+/* v3.0 — 벽면(알코브) 고정 기준 폭 · 선택 제품/색상 공유
+   실제 아파트 콘크리트 벽면은 옵션을 바꿔도 총 폭이 늘어나지 않는다.
+   키친핏 빌트인 기준 총 폭(칸 1 947 + 칸 2 699 = 1,646mm)을 3개 옵션이 그대로 공유한다.
+     · 키친핏 빌트인 / 기본 2칸 : 칸 1 = alcoveW[0], 칸 2 = alcoveW[1]
+     · 홈바 + 수납장 : 오크 홈바 니치 660 고정 + 냉장고 칸 = 총 폭 − 660 (= 986)
+   '실측값 수정'으로 가로 폭을 바꾸면 이 전역 기준(alcoveW)이 모든 옵션에 함께 반영된다. */
+const ALCOVE_BASE_W = [LAYOUT.kitchenfit.bays[0].w, LAYOUT.kitchenfit.bays[1].w]; // [947, 699]
+const alcoveW = [ALCOVE_BASE_W[0], ALCOVE_BASE_W[1]];
+const alcoveTotalMm = () => alcoveW[0] + alcoveW[1];
+
+/* 레이아웃별 상태 — 깊이·높이·콘센트 편집값만 레이아웃별로 유지 */
 const bayState = {};
 for (const l of D.layouts) {
   bayState[l.id] = l.bays.map((b) => {
@@ -36,8 +46,31 @@ for (const l of D.layouts) {
     return { w: b.w, d: b.d, h: b.h, outlet: false, productId: b.productId, finish: p.finish || 'satin' };
   });
 }
+
+/* v3.0 — 선택 제품·패널 색상(칸 1·칸 2)은 옵션 전환에도 유지되는 전역 선택 */
+const sel = [null, null];
+function initSelectionFromLayout(id) {
+  LAYOUT[id].bays.forEach((b, i) => {
+    const p = PRODUCTS[b.productId] || PRODUCTS.empty;
+    sel[i] = { productId: b.productId, finish: p.finish || 'satin' };
+  });
+}
+initSelectionFromLayout('kitchenfit');
+
 const layoutDef = () => LAYOUT[state.layoutId];
-const bays = () => bayState[state.layoutId];
+/* 칸 폭은 전역 알코브 기준에서 매번 계산, 제품·색상은 전역 선택(sel)을 그대로 반영 */
+function bayWidthMm(id, i) {
+  return id === 'homebar' ? alcoveTotalMm() - Math.round(HOMEBAR_W * 1000) : alcoveW[i];
+}
+function bays() {
+  const arr = bayState[state.layoutId];
+  arr.forEach((b, i) => {
+    b.w = bayWidthMm(state.layoutId, i);
+    const s = sel[i];
+    if (s) { b.productId = s.productId; b.finish = s.finish; }
+  });
+  return arr;
+}
 const activeBayState = () => bays()[state.activeBay];
 const activeProduct = () => PRODUCTS[activeBayState().productId] || PRODUCTS.empty;
 const bayLabel = (i) => layoutDef().bays[i].label;
@@ -63,11 +96,10 @@ const COOK_LEN = 3.0;      // 북측 조리대 길이 (동측 벽면 z = frontZ 
 const WALL_T = 0.05;       // 동측 평벽 패널 두께 (앞면은 항상 z = frontZ)
 const HOMEBAR_W = 0.66;    // '홈바 + 수납장' 배치의 오크 홈바 니치 폭 — 칸 2(660) 자리
 
-/* 냉장고장 알코브(개구부) 폭 — 실제 도면대로 '냉장고 2칸' 합만큼만 (오른쪽 tall 수납장 없음) */
+/* 냉장고장 알코브(개구부) 폭 — v3.0: 옵션과 무관한 벽면 고정 총 폭(기본 1,646mm) 하나만 사용
+   (홈바 옵션도 660 니치 + (총 폭 − 660) 냉장고 칸 = 같은 총 폭) */
 function recessWidthMm() {
-  const bs = bays();
-  if (state.layoutId === 'homebar') return Math.round(HOMEBAR_W * 1000) + bs[0].w;
-  return bs[0].w + bs[1].w;
+  return alcoveTotalMm();
 }
 function layoutWidthMm() { return recessWidthMm() + Math.round(CORRIDOR_W * 1000); }
 /* 3D 씬 전체 폭 = 조리대 깊이(코너 구간) + 다용도실 문 + 평벽 패널 + 냉장고장 알코브 + 열린 복도 폭 */
@@ -1510,7 +1542,7 @@ function build() {
 function normalizeBayDims() {
   const bs = bays();
   for (const b of bs) {
-    b.w = Math.round(clamp(b.w, LIMITS.w[0], LIMITS.w[1]));
+    // v3.0: 가로 폭(w)은 alcoveW 전역 기준에서 계산된 값이므로 여기서 다시 자르지 않는다
     b.d = Math.round(clamp(b.d, LIMITS.d[0], LIMITS.d[1]));
     b.h = Math.round(clamp(b.h, LIMITS.h[0], LIMITS.h[1]));
   }
@@ -1552,7 +1584,8 @@ function applyPreset(name, instant = false) {
   state.preset = name;
   userOrbited = false;
   const W = roomWidthMm() * MM;
-  const fz = layoutDef().frontZ * MM;
+  // v3.0: 옵션을 바꿔도 카메라·구도가 1mm도 움직이지 않도록 기준 깊이는 키친핏 720mm 고정
+  const fz = LAYOUT.kitchenfit.frontZ * MM;
   const Wpx = stage.clientWidth || 1280, Hpx = stage.clientHeight || 800;
   const mob = isMobileMQ.matches;
   const railPx = mob ? 0 : 372;
@@ -1796,12 +1829,14 @@ function setLayout(id) {
   toast(`${LAYOUT[id].name} 배치로 전환`, 800);
 }
 
+/* v3.0: 제품·색상은 전역 선택(sel)에 저장 → 옵션을 바꿔도 칸 1·칸 2 선택이 그대로 유지된다 */
 function setProduct(bayIdx, pid) {
   const b = bays()[bayIdx];
   const p = PRODUCTS[pid];
   if (!b || !p) return;
-  b.productId = pid;
-  if (p.kind !== 'empty') b.finish = p.finish || 'satin';
+  if (!sel[bayIdx]) sel[bayIdx] = { productId: pid, finish: p.finish || 'satin' };
+  sel[bayIdx].productId = pid;
+  if (p.kind !== 'empty') sel[bayIdx].finish = p.finish || 'satin';
   build();
   syncUI();
 }
@@ -1809,9 +1844,25 @@ function setProduct(bayIdx, pid) {
 function setFinish(bayIdx, fid) {
   const b = bays()[bayIdx];
   if (!b || !FINISH[fid]) return;
-  b.finish = fid;
+  if (!sel[bayIdx]) sel[bayIdx] = { productId: b.productId, finish: fid };
+  sel[bayIdx].finish = fid;
   build();
   syncUI();
+}
+
+/* v3.0: 가로 폭은 벽면 고정 기준(alcoveW) 하나로 관리 — 어느 옵션에서 바꿔도 3개 옵션 총 폭이 함께 바뀐다 */
+function setAlcoveWidth(bayIdx, val) {
+  let n = Number(val);
+  if (!Number.isFinite(n)) return;
+  n = Math.round(clamp(n, LIMITS.w[0], LIMITS.w[1]));
+  if (state.layoutId === 'homebar') {
+    // 홈바 니치 660 고정 → 냉장고 칸 폭이 곧 '총 폭 − 660'
+    const total = n + Math.round(HOMEBAR_W * 1000);
+    alcoveW[0] = Math.round(clamp(total - alcoveW[1], LIMITS.w[0], LIMITS.w[1]));
+    alcoveW[1] = total - alcoveW[0];
+  } else {
+    alcoveW[bayIdx] = n;
+  }
 }
 
 function setDim(field, val, fromStepper = false) {
@@ -1819,6 +1870,18 @@ function setDim(field, val, fromStepper = false) {
   let n = Number(val);
   if (!Number.isFinite(n)) return;
   n = Math.round(clamp(n, LIMITS[field][0], LIMITS[field][1]));
+  if (field === 'w') {
+    const prevW = b.w, prev0 = alcoveW[0], prev1 = alcoveW[1];
+    setAlcoveWidth(state.activeBay, n);
+    if (bays()[state.activeBay].w === prevW && alcoveW[0] === prev0 && alcoveW[1] === prev1) {
+      if (fromStepper) syncMeasureInputs(true);
+      return;
+    }
+    scheduleBuild();
+    syncUI();
+    if (fromStepper) syncMeasureInputs(true);
+    return;
+  }
   if (b[field] === n) { if (fromStepper) syncMeasureInputs(true); return; }
   b[field] = n;
   scheduleBuild();
@@ -1834,7 +1897,9 @@ function scheduleBuild() {
 function resetMeasure() {
   const def = layoutDef().bays[state.activeBay];
   const b = activeBayState();
-  b.w = def.w; b.d = def.d; b.h = def.h; b.outlet = false;
+  // 가로 폭은 공통 고정 기준(1646 = 947 + 699)으로 되돌림
+  alcoveW[0] = ALCOVE_BASE_W[0]; alcoveW[1] = ALCOVE_BASE_W[1];
+  b.d = def.d; b.h = def.h; b.outlet = false;
   build();
   syncMeasureInputs(true);
   syncUI();
@@ -1856,14 +1921,12 @@ function openSheet(id) {
   if (reqSheetEl) reqSheetEl.setAttribute('aria-hidden', id === 'request' ? 'false' : 'true');
   if (id === 'search') {
     renderSearch();
-    setTimeout(() => { try { el.searchInput.focus({ preventScroll: true }); } catch (e) {} }, 180);
+    // v3.0: 자동 포커스 제거 — 칸 선택·검색 시트 오픈만으로 모바일 키보드가 올라오지 않는다.
+    // 사용자가 검색 입력창을 직접 탭할 때만 키보드가 뜬다.
   }
   if (id === 'measure') {
     syncMeasureInputs(true);
     syncUI();
-  }
-  if (navigator.maxTouchPoints > 0 && document.activeElement && document.activeElement.blur) {
-    // 모바일에서 자동 포커스가 키보드를 띄우지 않도록 검색창은 사용자가 누를 때만 포커스
   }
 }
 
@@ -2138,12 +2201,19 @@ function baseUrl() {
 function buildShareParams() {
   const p = new URLSearchParams();
   p.set('opt', state.layoutId);
+  // v3.0: 제품·색상은 옵션 공통 전역 선택 → 현재 옵션에 없는 칸(홈바의 칸 2)도 함께 기록
+  for (let i = 0; i < 2; i++) {
+    const s = sel[i];
+    if (!s) continue;
+    p.set('b' + i, s.productId);
+    if (s.finish) p.set('f' + i, s.finish);
+  }
+  // v3.0: 가로 폭은 벽면 고정 기준(전역) 하나 — 기본 1646(947+699)과 다를 때만 기록
+  if (alcoveW[0] !== ALCOVE_BASE_W[0]) p.set('w0', alcoveW[0]);
+  if (alcoveW[1] !== ALCOVE_BASE_W[1]) p.set('w1', alcoveW[1]);
   bays().forEach((b, i) => {
-    p.set('b' + i, b.productId);
-    if (b.finish) p.set('f' + i, b.finish);
     if (b.outlet) p.set('o' + i, '1');
     const def = layoutDef().bays[i];
-    if (b.w !== def.w) p.set('w' + i, b.w);
     if (b.d !== def.d) p.set('d' + i, b.d);
     if (b.h !== def.h) p.set('h' + i, b.h);
   });
@@ -2210,18 +2280,30 @@ function applyUrlState(q0) {
   if (![...q.keys()].length) return false;
   const get = (k) => (q.has(k) ? q.get(k) : null);
   const opt = get('opt');
-  if (opt && LAYOUT[opt]) state.layoutId = opt;
-  const bs = bays();
-  bs.forEach((b, i) => {
+  if (opt && LAYOUT[opt]) {
+    state.layoutId = opt;
+    // v3.0: URL의 옵션 기본값에서 시작 → 아래 b/f 파라미터가 덮어씀 (공유 링크 복원)
+    initSelectionFromLayout(opt);
+  }
+  for (let i = 0; i < 2; i++) {
     const pid = get('b' + i);
     if (pid && PRODUCTS[pid]) {
-      b.productId = pid;
       const p = PRODUCTS[pid];
-      if (p.kind !== 'empty') b.finish = p.finish || b.finish;
+      if (!sel[i]) sel[i] = { productId: pid, finish: p.finish || 'satin' };
+      sel[i].productId = pid;
+      if (p.kind !== 'empty') sel[i].finish = p.finish || 'satin';
     }
     const fid = get('f' + i);
-    if (fid && FINISH[fid]) b.finish = fid;
-    for (const k of ['w', 'd', 'h']) {
+    if (fid && FINISH[fid] && sel[i]) sel[i].finish = fid;
+    const rawW = get('w' + i);
+    if (rawW != null && rawW !== '') {
+      const v = Number(rawW);
+      if (Number.isFinite(v)) alcoveW[i] = Math.round(clamp(v, LIMITS.w[0], LIMITS.w[1]));
+    }
+  }
+  const bs = bays();
+  bs.forEach((b, i) => {
+    for (const k of ['d', 'h']) {
       const raw = get(k + i);
       if (raw == null || raw === '') continue;
       const v = Number(raw);
@@ -2662,6 +2744,13 @@ function geometryProbe() {
   const wallVals = ['doorWall', 'doorLintel', 'panel', 'topCab', 'wallAbove'].map((k) => faces[k]);
   return {
     layout: state.layoutId, fzMm: Math.round(fz * 1000), recessMm: recessWidthMm(), wallMm: roomWidthMm(),
+    /* v3.0: 3개 옵션 공통 고정 알코브 폭·복도 시작 X(월드 mm) — 옵션 전환에도 0mm 고정 검증용 */
+    alcoveTotalMm: alcoveTotalMm(), bayWidthsMm: bs.map((b) => b.w),
+    recessStartXmm: Math.round(xPanel1 * 1000), recessEndXmm: Math.round(xRecessEnd * 1000),
+    corridorStartXmm: Math.round(xRecessEnd * 1000),
+    corridorStartMeasuredXmm: nHit ? Math.round((nHit.p.x - CORRIDOR_WALL_T) * 1000) : null,
+    selections: sel.map((s) => (s ? { productId: s.productId, finish: s.finish } : null)),
+    camera: { x: +camera.position.x.toFixed(4), y: +camera.position.y.toFixed(4), z: +camera.position.z.toFixed(4), tx: +controls.target.x.toFixed(4), ty: +controls.target.y.toFixed(4), tz: +controls.target.z.toFixed(4) },
     ceilYmm,
     faces, wallSpreadMm: Math.round((Math.max(...wallVals) - Math.min(...wallVals)) * 100) / 100,
     frontMostMm: Math.round((frontMost - fz) * 10000) / 10,
@@ -2714,7 +2803,7 @@ window.IPJUFIT = {
   setProduct: (pid) => { setProduct(state.activeBay, pid); },
   setFinish: (fid) => setFinish(state.activeBay, fid),
   openDoors: setDoors,
-  setMeasure: (o) => { Object.assign(activeBayState(), o); build(); syncMeasureInputs(true); syncUI(); },
+  setMeasure: (o) => { if (o && o.w != null) setAlcoveWidth(state.activeBay, o.w); const rest = Object.assign({}, o); delete rest.w; Object.assign(activeBayState(), rest); build(); syncMeasureInputs(true); syncUI(); },
   resetMeasure,
   setPreset: (name, instant = true) => applyPreset(name, instant),
   openSheet,
