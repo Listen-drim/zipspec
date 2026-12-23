@@ -734,7 +734,7 @@ svg { display: block; flex: none; }
 
 .plan-board {
   position: relative; width: 100%; max-width: 560px; margin: 14px auto 0;
-  aspect-ratio: 360 / 340; border-radius: 20px; overflow: hidden;
+  aspect-ratio: 420 / 286; border-radius: 20px; overflow: hidden;
   background: #FBF9F4; border: 1.5px solid var(--line2);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), 0 16px 30px -26px rgba(17, 24, 39, .5);
 }
@@ -750,6 +750,9 @@ svg { display: block; flex: none; }
 }
 .pin .pe { font-size: 12.5px; line-height: 1; margin-right: 2px; }
 .pin:active { transform: translate(-50%, -50%) scale(.96); }
+/* 우측 끝(현관) 핀: 보드 밖으로 잘리지 않게 오른쪽 기준 앵커 */
+.pin-r { transform: translate(-86%, -50%); }
+.pin-r:active { transform: translate(-86%, -50%) scale(.96); }
 .pin-active {
   z-index: 7; height: 29px; padding: 0 11px 0 8px; font-size: 12px;
   background: var(--emerald); border-color: var(--emerald); color: #fff;
@@ -885,4 +888,11 @@ svg { display: block; flex: none; }
   .ty-live .ty-code { width: 50px; }
   .cc-thumb { width: 74px; }
   .legend-row .lg-r { margin-left: 0; width: 100%; }
+}
+
+/* v2.1 — 84B 도면 핀: 모바일에서 더 작고 또렷하게 */
+@media (max-width: 920px) {
+  .pin { height: 23px; padding: 0 7px 0 5px; font-size: 10px; gap: 2px; }
+  .pin .pe { font-size: 11px; margin-right: 1px; }
+  .pin-active { height: 25px; padding: 0 9px 0 6px; font-size: 10.5px; }
 }
