@@ -2250,15 +2250,12 @@ function applyUrlState(q0) {
 
 /* ─────────────── ANALYTICS / REQUEST PLUG-IN CONFIG ─────────────── */
 /* 비어 있으면 아무 것도 호출하지 않습니다 (가짜 ID·가짜 URL 없음).
-   GA4·Google Form을 연결할 때 아래 값만 채우면 바로 동작:
+   GA4·Tally 요청 폼을 연결할 때 아래 값만 채우면 바로 동작:
    ① GA4_MEASUREMENT_ID  예: 'G-ABC1234567'
-   ② GOOGLE_FORM_URL     예: 'https://docs.google.com/forms/d/e/1FAIpQL…/viewform'
-   ③ GOOGLE_FORM_ENTRY_TYPE / GOOGLE_FORM_ENTRY_MEMO: 사전채움 항목 entry ID */
+   ② TALLY_FORM_URL      예: 'https://tally.so/r/Ge0D0p' (숨김 필드 target·memo를 쿼리로 전달) */
 const ZIPSEC_CONFIG = {
   GA4_MEASUREMENT_ID: 'G-4D7E79Q81X',
-  GOOGLE_FORM_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSeycGrYZgZ9DYYvqqjoxZFhIr1-Bda5fBI7vFPJvoDidv7kkA/viewform',
-  GOOGLE_FORM_ENTRY_TYPE: 'entry.576270004',
-  GOOGLE_FORM_ENTRY_MEMO: 'entry.1484972907',
+  TALLY_FORM_URL: 'https://tally.so/r/Ge0D0p',
 };
 
 function initAnalytics() {
@@ -2389,7 +2386,7 @@ function renderComplexScreen() {
   refreshDdays();
 }
 
-/* ─────────────── REQUEST SHEET — GA4 request_submit + Google Form prefill ─────────────── */
+/* ─────────────── REQUEST SHEET — GA4 request_submit + Tally form (target·memo) ─────────────── */
 let reqCtx = null;
 
 function requestCtxFromEl(el) {
@@ -2458,13 +2455,13 @@ function submitRequest() {
   if (!reqCtx) return;
   const memo = (($('#reqMemo') && $('#reqMemo').value) || '').trim();
   trackEvent('request_submit', Object.assign({ request_key: reqCtx.key, request_summary: reqCtx.summary, memo_length: memo.length }, reqCtx.track || {}));
-  const form = ZIPSEC_CONFIG.GOOGLE_FORM_URL;
+  const form = ZIPSEC_CONFIG.TALLY_FORM_URL;
   let opened = false;
   if (form) {
     try {
       const u = new URL(form);
-      if (ZIPSEC_CONFIG.GOOGLE_FORM_ENTRY_TYPE) u.searchParams.set(ZIPSEC_CONFIG.GOOGLE_FORM_ENTRY_TYPE, reqCtx.summary);
-      if (ZIPSEC_CONFIG.GOOGLE_FORM_ENTRY_MEMO && memo) u.searchParams.set(ZIPSEC_CONFIG.GOOGLE_FORM_ENTRY_MEMO, memo);
+      u.searchParams.set('target', reqCtx.summary);
+      if (memo) u.searchParams.set('memo', memo);
       window.open(u.toString(), '_blank', 'noopener');
       opened = true;
     } catch (e) { /* 잘못된 URL이면 이동 없음 */ }
@@ -2473,7 +2470,7 @@ function submitRequest() {
   if (res) {
     res.hidden = false;
     res.innerHTML = opened
-      ? '<b>요청 양식을 새 창에서 열었어요.</b><br><span>양식을 제출하면 접수돼요.</span>'
+      ? '<b>요청 양식을 새 창에서 열었어요.</b><br><span>도면 사진이 있으면 함께 올려 주세요.</span>'
       : '<b>요청을 보낼 수 없어요.</b><br><span>잠시 후 다시 시도해 주세요.</span>';
   }
   toast(opened ? '요청 양식을 열었어요' : '요청을 보낼 수 없어요');

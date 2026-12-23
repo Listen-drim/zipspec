@@ -59,30 +59,28 @@ zipspec/
 └── .nojekyll           GitHub Pages Jekyll 처리 비활성화
 ```
 
-## 요청 버튼 · GA4 / Google Form 연결 방법
+## 요청 버튼 · GA4 / Tally 연결 방법
 
-`ZIPSEC_CONFIG`에 GA4(`G-4D7E79Q81X`)와 Google Form URL·entry ID가 연결되어 있습니다.
+`ZIPSEC_CONFIG`에 GA4(`G-4D7E79Q81X`)와 Tally 요청 폼 URL(`https://tally.so/r/Ge0D0p`, 숨김 필드 `target`·`memo`)이 연결되어 있습니다.
 `요청`(타입 8개) · `식세기`/`세탁실`/`현관 반입`/`거실 (TV·소파)` 핀 · `영통자이 센트럴파크` · `우리 단지 추가 요청` 을 누르면:
 
-1. **요청 시트**가 열리고 `요청 보내기` → `dataLayer`/GA4 `request_submit` 이벤트 전송 + Google Form 사전채움 URL을 새 창으로 엶 (한 줄 메모는 `entry.1484972907`로 사전채움)
-2. 시트에는 지금 선택한 요청 대상 카드 · `한 줄 메모 (선택)` · `요청 보내기` 버튼만 둡니다
-3. 내부적으로 `dataLayer` 이벤트를 쌓습니다: `screen_view`, `request_submit`
+1. **요청 시트**가 열리고 `요청 · 사진 제보하기` → `dataLayer`/GA4 `request_submit` 이벤트 전송 + Tally 폼을 새 창으로 엶 (`?target=요청 대상`, 메모가 있으면 `&memo=한 줄 메모`로 전달)
+2. 시트에는 지금 선택한 요청 대상 카드 · `한 줄 메모 (선택)` · `요청 · 사진 제보하기` 버튼만 둡니다
+3. Tally 폼에서 실측 도면 사진(선택, 10MB 이하)을 함께 올릴 수 있습니다
+4. 내부적으로 `dataLayer` 이벤트를 쌓습니다: `screen_view`, `request_submit`
 
 ### 실제 집계를 켜려면 `app.js` 상단의 `ZIPSEC_CONFIG` 값만 채우면 됩니다
 
 ```js
 const ZIPSEC_CONFIG = {
   GA4_MEASUREMENT_ID: '',        // 예: 'G-ABC1234567' → gtag.js 자동 로드 + event 전송
-  GOOGLE_FORM_URL: '',           // 예: 'https://docs.google.com/forms/d/e/1FAIpQL…/viewform'
-  GOOGLE_FORM_ENTRY_TYPE: '',    // 사전채움 entry ID (요청 대상)  예: 'entry.1234567890'
-  GOOGLE_FORM_ENTRY_MEMO: '',    // 사전채움 entry ID (한 줄 메모) 예: 'entry.9876543210'
+  TALLY_FORM_URL: '',            // 예: 'https://tally.so/r/Ge0D0p'
 };
 ```
 
 - **GA4만**: `GA4_MEASUREMENT_ID`를 채우면 `trackEvent()`가 `gtag('event', …)`로 전송됩니다.
   - GA4에서 확인할 이벤트: `screen_view`(`screen_name`: home/complex/plan/kitchen), `request_submit`(`request_kind`: type/pin/complex/complex_add, `complex_id`, `unit_type`, `pin`)
-- **Google Form까지**: `GOOGLE_FORM_URL`을 채우면 `요청 보내기`가 새 탭으로 사전채움된 설문을 엽니다.
-  - 설문에 단답형 질문 2개(요청 대상 · 메모)를 만들고, 질문의 `entry.xxxx` ID를 `GOOGLE_FORM_ENTRY_*`에 넣으면 됩니다.
+- **Tally까지**: `TALLY_FORM_URL`을 채우면 `요청 · 사진 제보하기`가 새 창으로 Tally 폼을 열고, 숨김 필드 `target`·`memo`에 요청 대상과 메모를 쿼리로 넘깁니다.
 - 값이 비어 있으면 외부 요청·전송은 **전혀 일어나지 않습니다** (네트워크 0).
 
 ## v2.0 QA 수정 5건 요약
@@ -102,6 +100,14 @@ const ZIPSEC_CONFIG = {
 - **핀 4곳 재배치**: `🍳 냉장고장 · 3D`(냉장고장 위, 활성) / `🍽️ 식세기`(북벽 싱크대 옆 조리대) / `🫧 세탁실`(다용도실) / `🚪 현관 반입`(현관 체크 타일) — 390·360·1280 모두 핀 겹침 0
 - **문구 정리**: UI·README에서 불필요한 권리 표기 문구를 모두 빼고 `도식 평면도` · `실측 전 예시`로 통일
 - **3D 씬**: v2.1까지는 오른쪽 L자 조리대·싱크 구성이었고, **v2.2에서 실제 사진·도면 배치(북측 조리대 왼쪽 + 다용도실 문 + 냉장고장 정면)**로 교체됨
+
+## v2.9 — 요청 폼을 Tally(`https://tally.so/r/Ge0D0p`)로 교체
+
+- **제보 폼 교체**: Google Form → Tally 무료 폼. 응답자 로그인 없이 사진(실측 도면, 선택, 최대 10MB)까지 업로드
+- **`ZIPSEC_CONFIG`**: `TALLY_FORM_URL: 'https://tally.so/r/Ge0D0p'` (GA4 `G-4D7E79Q81X` 유지, Google Form URL·entry ID 제거)
+- **동작**: `요청 · 사진 제보하기` → GA4 `request_submit` 전송 후 `https://tally.so/r/Ge0D0p?target=<요약>&memo=<메모>`(메모 없으면 `memo` 생략)를 새 창으로 열기
+- **제출 후 문구**: `요청 양식을 새 창에서 열었어요. 도면 사진이 있으면 함께 올려 주세요.`
+- **무변경**: 3D 씬·복도·천장고 2,300mm·LG 공식 5종 데이터(`data.js`)·2D 도면 SVG·5개 핀·GA4 `G-4D7E79Q81X`
 
 ## v2.8 — LG 공고 모델 공식 치수 · 천장고 2,300mm 반영
 
