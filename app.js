@@ -2515,7 +2515,7 @@ function requestCtxFromEl(el) {
     kind: 'complex-add', key: `complex-add:${q}`,
     title: '우리 단지 추가 요청', sub: '아직 집스펙에 없는 단지',
     targetKicker: '요청 단지', targetMain: q ? `‘${q}’` : '단지명은 메모에 적어 주세요',
-    targetSub: '단지명·동·타입을 메모에 적으면 정리가 쉬워요',
+    targetSub: '단지명·타입·평형을 메모에 적으면 정리가 쉬워요',
     summary: q ? `새 단지 추가 요청: ${q}` : '새 단지 추가 요청',
     track: { request_kind: 'complex_add' },
   };
