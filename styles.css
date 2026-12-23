@@ -97,6 +97,8 @@ svg { display: block; flex: none; }
   white-space: nowrap;
 }
 .honesty svg { color: var(--faint); }
+.honesty.example { background: rgba(251, 243, 224, .94); border-color: var(--amber-line); color: var(--amber); }
+.honesty.example svg { color: var(--amber); }
 
 /* ─────────── CAMERA PILLS ─────────── */
 .cam-pills {
@@ -728,6 +730,10 @@ svg { display: block; flex: none; }
 .ty-live .ty-info b { font-size: 13px; }
 .ty-live .ty-info small { white-space: normal; }
 .ty-tag { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 6px; background: rgba(14, 124, 91, .14); color: var(--emerald); font-size: 10.5px; font-weight: 700; align-self: flex-start; margin-top: 1px; }
+.ty-tags { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ty-tags .ty-tag { margin-top: 0; }
+.ty-tag-3d { background: var(--emerald); color: #fff; }
+.ty-live.ty-plan { background: linear-gradient(180deg, #FFFFFF 0%, #F4FAF7 100%); border-color: var(--emerald-line); }
 .ty-go {
   height: 34px; padding: 0 12px; background: var(--ink); color: #fff; box-shadow: 0 8px 16px -8px rgba(17, 24, 39, .65);
 }
@@ -905,3 +911,6 @@ svg { display: block; flex: none; }
   .pin .pe { font-size: 10px; }
   .pin-active { padding: 0 7px 0 5px; font-size: 9.5px; }
 }
+
+/* 영통자이 4타입 카드 — 공급 면적 토큰 줄바꿈 방지 */
+.nw { white-space: nowrap; }

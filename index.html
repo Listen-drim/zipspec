@@ -80,20 +80,20 @@
       </header>
 
       <div class="c-hero">
-        <div class="c-region">오산 · 세교2지구 A20BL</div>
-        <h1 class="c-name">오산세교 힐데스하임</h1>
-        <div class="c-meta">
+        <div class="c-region" id="cRegion">오산 · 세교2지구 A20BL</div>
+        <h1 class="c-name" id="cName">오산세교 힐데스하임</h1>
+        <div class="c-meta" id="cMeta">
           <span class="dd dd-hot" data-dday="2027-01-09"></span>
           <span class="c-meta-t">715세대 · 9개동</span>
           <span class="c-meta-t">사전점검 2027-01-09~11</span>
         </div>
       </div>
 
-      <div class="src-chip" aria-label="데이터 출처">청약홈 공고 기준 · 합 715세대 · 실측 전 · 공식 기준</div>
+      <div class="src-chip" id="srcChip" aria-label="데이터 출처">청약홈 공고 기준 · 합 715세대 · 실측 전 · 공식 기준</div>
 
       <div class="sec-row">
         <h2 class="sec-title">전체 타입</h2>
-        <span class="sec-r">9개 타입 · 전용 69~84㎡</span>
+        <span class="sec-r" id="typeSecR">9개 타입 · 전용 69~84㎡</span>
       </div>
 
       <div class="type-list" id="typeList"></div>
@@ -106,7 +106,7 @@
   <section class="screen screen-plan" id="screen-plan" data-screen="plan" aria-label="84B 2D 도면">
     <div class="page plan-page">
       <header class="nav-bar">
-        <button class="nav-back" type="button" data-go="#/complex/osan-hildesheim">
+        <button class="nav-back" type="button" id="planBack" data-go="#/complex/osan-hildesheim">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
           <span>전체 타입</span>
         </button>
@@ -114,10 +114,10 @@
       </header>
 
       <div class="pl-head">
-        <div class="pl-kicker">오산세교 힐데스하임 · 84B</div>
-        <h1 class="pl-title">84B 2D 도면</h1>
-        <div class="pl-sub">전용 84.91㎡ · 221세대 · 4-Bay 판상형</div>
-        <div class="pl-badges">
+        <div class="pl-kicker" id="plKicker">오산세교 힐데스하임 · 84B</div>
+        <h1 class="pl-title" id="plTitle">84B 2D 도면</h1>
+        <div class="pl-sub" id="plSub">전용 84.91㎡ · 221세대 · 4-Bay 판상형</div>
+        <div class="pl-badges" id="plBadges">
           <span class="bdg bdg-warn">도식 평면도 · 실측 전 예시</span>
         </div>
       </div>
@@ -318,13 +318,13 @@
         </button>
       </div>
 
-      <div class="legend-row">
+      <div class="legend-row" id="planLegend">
         <span><i class="lg on"></i>3D 준비 1곳</span>
         <span><i class="lg"></i>준비 중 4곳 · 누르면 요청</span>
       </div>
 
-      <div class="sticky-cta">
-        <button class="cta-btn" type="button" data-go="#/kitchen/osan-hildesheim/84B">
+      <div class="sticky-cta" id="planCta">
+        <button class="cta-btn" type="button" id="planCtaBtn" data-go="#/kitchen/osan-hildesheim/84B">
           <span class="pe" aria-hidden="true">🍳</span> 냉장고장 눌러서 3D 배치 보기 <span class="ar">→</span>
         </button>
       </div>
@@ -443,7 +443,7 @@
 
     <div class="chips" id="searchChips"></div>
     <div class="plist" id="plist"></div>
-    <footer class="sheet-note">LG 공식 치수 기준 · 실제 설치 공간은 사전점검 실측이 필요해요</footer>
+    <footer class="sheet-note" id="searchSheetNote">LG 공식 치수 기준 · 실제 설치 공간은 사전점검 실측이 필요해요</footer>
   </section>
 
   <!-- 실측값 수정 -->
@@ -531,6 +531,7 @@
 </div>
 
 <script src="./data.js"></script>
+<script src="./plans.js"></script>
 <script type="module" src="./app.js"></script>
 </body>
 </html>

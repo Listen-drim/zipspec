@@ -2192,7 +2192,23 @@ function frame(now) {
 
 /* ─────────────── SHARE / URL STATE ─────────────── */
 let activeScreen = '';
-const ROUTE_KITCHEN = '#/kitchen/osan-hildesheim/84B';
+const OSAN_KITCHEN_ROUTE = '#/kitchen/osan-hildesheim/84B';
+const kitchenCtx = { complexId: 'osan-hildesheim', typeCode: '84B' };
+function planHash(complexId, typeCode) { return `#/plan/${complexId}/${typeCode}`; }
+function kitchenHash(complexId, typeCode) { return `#/kitchen/${complexId}/${typeCode}`; }
+function complexById(id) { return D.complexes.find((c) => c.id === id) || null; }
+function typeOf(c, code) { return c && c.types ? (c.types.find((t) => t.code === code) || null) : null; }
+function kitchenSite() {
+  const c = complexById(kitchenCtx.complexId);
+  const isOsan = kitchenCtx.complexId === 'osan-hildesheim';
+  return {
+    name: c ? c.name : D.site.complex,
+    typeCode: kitchenCtx.typeCode,
+    isOsan,
+    honesty: isOsan ? D.site.honesty : ((c && c.honesty) || '실측 전 · 예시 치수'),
+    honestyLong: isOsan ? D.site.honesty : '실측 전 · 예시 치수 (오산세교 힐데스하임 공식 치수 기준 예시값 · 영통자이 공식 옵션 아님)',
+  };
+}
 const SHARE_KEYS = ['opt', 'b0', 'b1', 'f0', 'f1', 'w0', 'd0', 'h0', 'w1', 'd1', 'h1', 'o0', 'o1', 'cam', 'doors', 'ab'];
 
 function baseUrl() {
@@ -2222,7 +2238,7 @@ function buildShareParams() {
   return p;
 }
 function shareUrl() {
-  return `${baseUrl()}${ROUTE_KITCHEN}?${buildShareParams().toString()}`;
+  return `${baseUrl()}${kitchenHash(kitchenCtx.complexId, kitchenCtx.typeCode)}?${buildShareParams().toString()}`;
 }
 function syncUrl() {
   if (activeScreen !== 'kitchen') return;
@@ -2230,7 +2246,8 @@ function syncUrl() {
 }
 function shareSummary() {
   const L = layoutDef();
-  const lines = ['[집스펙 ZIPSPEC] 오산세교 힐데스하임 84B · 주방 냉장고장 3D 미리보기'];
+  const ks = kitchenSite();
+  const lines = [`[집스펙 ZIPSPEC] ${ks.name} ${ks.typeCode} · 주방 냉장고장 3D 미리보기`];
   lines.push(`배치: ${L.name} (${L.sub})`);
   bays().forEach((b, i) => {
     const p = PRODUCTS[b.productId] || PRODUCTS.empty;
@@ -2242,7 +2259,7 @@ function shareSummary() {
     else res = `${c.depth < 0 ? fmt(c.depth) + ' 돌출' : '여유 ' + fmt(c.depth)} · 좌우 ${fmt(c.sideEach)} · 상단 ${fmt(c.top)} · 깊이 ${fmt(c.depth)}`;
     lines.push(`${L.bays[i].label}: ${nm} (${spec}) · ${res}`);
   });
-  lines.push(`※ ${D.site.honesty}`);
+  lines.push(`※ ${ks.honestyLong}`);
   lines.push(shareUrl());
   return lines.join('\n');
 }
@@ -2441,22 +2458,58 @@ function renderHome(q) {
   refreshDdays(listEl);
 }
 
-/* ─────────────── ② COMPLEX — 전체 9타입 ─────────────── */
-function renderComplexScreen() {
-  const c = D.complexes.find((x) => x.id === 'osan-hildesheim');
+/* ─────────────── ② COMPLEX — 전체 타입 (오산세교 9타입 / 영통자이 4타입) ─────────────── */
+function renderComplexScreen(complexId) {
+  const c = (complexId && complexById(complexId)) || D.complexes.find((x) => x.id === 'osan-hildesheim');
   const listEl = $('#typeList');
   if (!c || !listEl) return;
+  const isOsan = c.id === 'osan-hildesheim';
+  const rEl = $('#cRegion'), nEl = $('#cName'), mEl = $('#cMeta'), sEl = $('#srcChip'), srEl = $('#typeSecR');
+  if (rEl) rEl.textContent = c.region;
+  if (nEl) nEl.textContent = c.name;
+  if (mEl) {
+    const dd = ddayBadge(c.precheckStart);
+    const meta = [
+      `<span class="dd dd-${dd.cls}" data-dday="${c.precheckStart}">${dd.label}</span>`,
+      `<span class="c-meta-t">${c.households}세대${c.blocks ? ` · ${c.blocks}개동` : ''}</span>`,
+      `<span class="c-meta-t">사전점검 ${escapeHtml(c.precheckLabel)}</span>`,
+    ];
+    if (c.moveIn) meta.push(`<span class="c-meta-t">입주 ${escapeHtml(c.moveIn)}</span>`);
+    mEl.innerHTML = meta.join('');
+  }
+  if (sEl) sEl.textContent = isOsan
+    ? `청약홈 공고 기준 · 합 ${c.households}세대 · 실측 전 · 공식 기준`
+    : `청약홈 주택관리번호 ${c.mgmtNo} · 합 ${c.households}세대 · ${c.honesty}`;
+  if (srEl) srEl.textContent = isOsan
+    ? `${c.types.length}개 타입 · 전용 69~84㎡`
+    : `${c.types.length}개 타입 · 전용 ${Math.floor(Math.min(...c.types.map((t) => t.area)))}~${Math.ceil(Math.max(...c.types.map((t) => t.area)))}㎡`;
+  const sec = $('#screen-complex');
+  if (sec) sec.setAttribute('aria-label', `${c.name} 전체 타입`);
   listEl.innerHTML = c.types.map((t) => {
     const meta = `전용 ${t.area.toFixed(2)}㎡ · ${t.households}세대`;
     if (t.has3d) {
-      return `<button type="button" class="ty ty-live" data-go="#/plan/${c.id}/${t.code}" aria-label="${t.code} 타입 2D 도면 보기">
+      const tags = [];
+      if (t.tag) tags.push(`<span class="ty-tag">${escapeHtml(t.tag)}</span>`);
+      if (t.hasPlan) tags.push('<span class="ty-tag ty-tag-3d">3D 가능</span>');
+      const note = `냉장고장 3D · ${t.note || '4-Bay 판상형'}`;
+      return `<button type="button" class="ty ty-live" data-go="${planHash(c.id, t.code)}" aria-label="${t.code} 타입 2D 도면 보기">
         <span class="ty-code">${t.code}</span>
         <span class="ty-info">
           <b>${meta}</b>
-          <small>4-Bay 판상형 · 냉장고장 3D</small>
-          ${t.tag ? `<span class="ty-tag">${escapeHtml(t.tag)}</span>` : ''}
+          <small>${escapeHtml(note)}</small>
+          ${tags.length ? `<span class="ty-tags">${tags.join('')}</span>` : ''}
         </span>
-        <span class="ty-cta ty-go">3D 가능 →</span>
+        <span class="ty-cta ty-go">${t.hasPlan ? '2D 도면 보기 →' : '3D 가능 →'}</span>
+      </button>`;
+    }
+    if (t.hasPlan) {
+      return `<button type="button" class="ty ty-live ty-plan" data-go="${planHash(c.id, t.code)}" aria-label="${t.code} 타입 2D 도면 보기">
+        <span class="ty-code">${t.code}</span>
+        <span class="ty-info">
+          <b>${meta}</b>
+          <small>${escapeHtml(t.note || '')}${t.supply ? ` · <span class="nw">공급 ${t.supply.toFixed(2)}㎡</span>` : ''}</small>
+        </span>
+        <span class="ty-cta ty-go">2D 도면 보기 →</span>
       </button>`;
     }
     return `<div class="ty">
@@ -2489,12 +2542,16 @@ function requestCtxFromEl(el) {
   }
   if (kind === 'pin') {
     const pin = ds.reqPin || '';
+    const cid = ds.reqComplexId || 'osan-hildesheim';
+    const tc = ds.reqType || '84B';
+    const c = complexById(cid);
+    const cname = c ? c.name : '오산세교 힐데스하임';
     return {
-      kind, key: ds.reqKey || `pin:osan-hildesheim:84B:${pin}`,
-      title: '준비 중 기능 요청', sub: '오산세교 힐데스하임 84B · 2D 도면',
+      kind, key: ds.reqKey || `pin:${cid}:${tc}:${pin}`,
+      title: '준비 중 기능 요청', sub: `${cname} ${tc} · 2D 도면`,
       targetKicker: '요청 핀', targetMain: pin, targetSub: '아직 준비 중 · 이 위치의 실측·배치 도면 요청',
-      summary: `오산세교 힐데스하임 84B · ${pin} 배치 요청`,
-      track: { request_kind: 'pin', complex_id: 'osan-hildesheim', unit_type: '84B', pin },
+      summary: `${cname} ${tc} · ${pin} 배치 요청`,
+      track: { request_kind: 'pin', complex_id: cid, unit_type: tc, pin },
     };
   }
   if (kind === 'complex') {
@@ -2561,11 +2618,101 @@ function submitRequest() {
 /* ─────────────── ROUTER ─────────────── */
 const screenEls = $$('.screen');
 const ROUTES = [
-  { name: 'home',    screen: 'home',    re: /^\/?$/, title: '집스펙 (ZIPSPEC) · 내 아파트 실측·가전 배치 DB' },
-  { name: 'complex', screen: 'complex', re: /^\/complex\/osan-hildesheim\/?$/, title: '오산세교 힐데스하임 · 전체 9타입 · 집스펙 ZIPSPEC' },
-  { name: 'plan',    screen: 'plan',    re: /^\/plan\/osan-hildesheim\/84B\/?$/, title: '84B 2D 도면 · 오산세교 힐데스하임 · 집스펙 ZIPSPEC' },
-  { name: 'kitchen', screen: 'kitchen', re: /^\/kitchen\/osan-hildesheim\/84B\/?$/, title: '오산세교 힐데스하임 84B 주방 3D · 집스펙 ZIPSPEC' },
+  { name: 'home',    screen: 'home',    re: /^\/?$/ },
+  { name: 'complex', screen: 'complex', re: /^\/complex\/([a-z0-9-]+)\/?$/ },
+  { name: 'plan',    screen: 'plan',    re: /^\/plan\/([a-z0-9-]+)\/([A-Za-z0-9]+)\/?$/ },
+  { name: 'kitchen', screen: 'kitchen', re: /^\/kitchen\/([a-z0-9-]+)\/([A-Za-z0-9]+)\/?$/ },
 ];
+
+/* ─────────────── PLAN 2D — 오산세교 84B 정적 도면 + 영통자이 4타입 동적 도면 ─────────────── */
+const planBoardEl = $('#planBoard');
+const planBackEl = $('#planBack');
+const planScreenEl = $('#screen-plan');
+const planHeadEls = {
+  kicker: $('#plKicker'), title: $('#plTitle'), sub: $('#plSub'),
+  badges: $('#plBadges'), legend: $('#planLegend'), cta: $('#planCta'),
+};
+let OSAN_PLAN_SNAP = null;
+function snapshotOsanPlan() {
+  if (!planBoardEl || OSAN_PLAN_SNAP) return;
+  OSAN_PLAN_SNAP = {
+    board: planBoardEl.innerHTML,
+    kicker: planHeadEls.kicker ? planHeadEls.kicker.textContent : '',
+    title: planHeadEls.title ? planHeadEls.title.textContent : '',
+    sub: planHeadEls.sub ? planHeadEls.sub.textContent : '',
+    badges: planHeadEls.badges ? planHeadEls.badges.innerHTML : '',
+    legend: planHeadEls.legend ? planHeadEls.legend.innerHTML : '',
+    cta: planHeadEls.cta ? planHeadEls.cta.innerHTML : '',
+    back: planBackEl ? (planBackEl.dataset.go || '#/complex/osan-hildesheim') : '#/complex/osan-hildesheim',
+    aria: planScreenEl ? (planScreenEl.getAttribute('aria-label') || '') : '',
+  };
+}
+function planPinsHTML(complexId, typeCode, pins) {
+  return pins.map((pn) => {
+    const cls = pn.cls || 'pin';
+    const style = `left:${pn.left}%; top:${pn.top}%`;
+    const inner = `<span class="pe" aria-hidden="true">${pn.pe}</span><span>${escapeHtml(pn.label)}</span>`;
+    if (pn.go) {
+      return `<button type="button" class="${cls}" id="pin-${pn.id}" data-go="${pn.go}" style="${style}" aria-label="${escapeHtml(pn.aria)}">${inner}</button>`;
+    }
+    const keyAttr = pn.reqKey ? ` data-req-key="${escapeHtml(pn.reqKey)}"` : '';
+    return `<button type="button" class="${cls}" id="pin-${pn.id}" data-request="pin" data-req-complex-id="${complexId}" data-req-type="${typeCode}" data-req-pin="${escapeHtml(pn.req || pn.label)}"${keyAttr} style="${style}" aria-label="${escapeHtml(pn.aria)}">${inner}</button>`;
+  }).join('');
+}
+function renderPlanScreen(complexId, typeCode) {
+  snapshotOsanPlan();
+  const c = complexById(complexId);
+  const t = typeOf(c, typeCode);
+  const plans = window.IPJUFIT_PLANS || {};
+  const plan = plans[complexId] && plans[complexId][typeCode];
+  if (!plan) {
+    // 오산세교 84B — index.html 정적 SVG 복원
+    if (OSAN_PLAN_SNAP) {
+      if (planBoardEl) planBoardEl.innerHTML = OSAN_PLAN_SNAP.board;
+      if (planHeadEls.kicker) planHeadEls.kicker.textContent = OSAN_PLAN_SNAP.kicker;
+      if (planHeadEls.title) planHeadEls.title.textContent = OSAN_PLAN_SNAP.title;
+      if (planHeadEls.sub) planHeadEls.sub.textContent = OSAN_PLAN_SNAP.sub;
+      if (planHeadEls.badges) planHeadEls.badges.innerHTML = OSAN_PLAN_SNAP.badges;
+      if (planHeadEls.legend) planHeadEls.legend.innerHTML = OSAN_PLAN_SNAP.legend;
+      if (planHeadEls.cta) planHeadEls.cta.innerHTML = OSAN_PLAN_SNAP.cta;
+      if (planBackEl) planBackEl.dataset.go = OSAN_PLAN_SNAP.back;
+      if (planScreenEl) planScreenEl.setAttribute('aria-label', OSAN_PLAN_SNAP.aria || '2D 도면');
+    }
+    return;
+  }
+  const has3d = !!(t && t.has3d);
+  const nReq = plan.pins.filter((x) => !x.go).length;
+  if (planHeadEls.kicker) planHeadEls.kicker.textContent = `${c.name} · ${typeCode}`;
+  if (planHeadEls.title) planHeadEls.title.textContent = `${typeCode} 2D 도면`;
+  if (planHeadEls.sub) planHeadEls.sub.textContent = `전용 ${t.area.toFixed(2)}㎡ · 공급 ${t.supply.toFixed(2)}㎡ · ${t.households}세대 · ${t.note}`;
+  if (planHeadEls.badges) planHeadEls.badges.innerHTML = `<span class="bdg bdg-warn">도식 평면도 · 실측 전 예시</span>${has3d ? '<span class="bdg bdg-emerald">주방 3D 가능</span>' : ''}`;
+  if (planBoardEl) planBoardEl.innerHTML = plan.svg + planPinsHTML(complexId, typeCode, plan.pins);
+  if (planHeadEls.legend) planHeadEls.legend.innerHTML = has3d
+    ? `<span><i class="lg on"></i>3D 준비 1곳</span><span><i class="lg"></i>준비 중 ${nReq}곳 · 누르면 요청</span>`
+    : `<span><i class="lg"></i>준비 중 ${nReq}곳 · 누르면 요청</span>`;
+  if (planHeadEls.cta) planHeadEls.cta.innerHTML = has3d
+    ? `<button class="cta-btn" type="button" data-go="${kitchenHash(complexId, typeCode)}"><span class="pe" aria-hidden="true">🍳</span> 냉장고장 눌러서 3D 배치 보기 <span class="ar">→</span></button>`
+    : `<button class="cta-btn" type="button" data-request="pin" data-req-complex-id="${complexId}" data-req-type="${typeCode}" data-req-pin="냉장고장 3D"><span class="pe" aria-hidden="true">🍳</span> 냉장고장 3D 준비 중 · 요청하기 <span class="ar">→</span></button>`;
+  if (planBackEl) planBackEl.dataset.go = `#/complex/${complexId}`;
+  if (planScreenEl) planScreenEl.setAttribute('aria-label', `${c.name} ${typeCode} 2D 도면`);
+}
+/* 주방 3D 상단 크롬 — 단지별 정직 고지(오산: 공식 기준 / 영통자이: 예시 치수) */
+function applyKitchenChrome() {
+  const ks = kitchenSite();
+  const chip = $('#honestyChip');
+  if (chip) {
+    const tx = chip.querySelector('span');
+    if (tx) tx.textContent = ks.honesty;
+    chip.classList.toggle('example', !ks.isOsan);
+    chip.setAttribute('aria-label', ks.isOsan ? '치수 기준: 실측 전 · 공식 기준' : '치수 기준: 실측 전 · 예시 치수');
+  }
+  const back = $('#btnBack2D');
+  if (back) back.setAttribute('aria-label', `${ks.name} ${ks.typeCode} 2D 도면으로 돌아가기`);
+  const note = $('#searchSheetNote');
+  if (note) note.textContent = ks.isOsan
+    ? 'LG 공식 치수 기준 · 실제 설치 공간은 사전점검 실측이 필요해요'
+    : `${ks.name} ${ks.typeCode}는 실측 전 · 예시 치수 기준 · 사전점검 때 실측이 필요해요`;
+}
 function parseHash() {
   let h = location.hash || '';
   if (h.startsWith('#')) h = h.slice(1);
@@ -2581,8 +2728,8 @@ function resolveInitialRoute() {
   const isLegacyHash = /^#\?/.test(location.hash || '');
   if (isLegacySearch || isLegacyHash) {
     const qs = isLegacySearch ? location.search.replace(/^\?/, '') : location.hash.slice(2);
-    const canonical = `${baseUrl()}${ROUTE_KITCHEN}?${qs}`;
-    try { history.replaceState(null, '', canonical); } catch (e) { location.hash = ROUTE_KITCHEN + '?' + qs; }
+    const canonical = `${baseUrl()}${OSAN_KITCHEN_ROUTE}?${qs}`;
+    try { history.replaceState(null, '', canonical); } catch (e) { location.hash = OSAN_KITCHEN_ROUTE + '?' + qs; }
   }
 }
 function applyShareQuery(q) {
@@ -2605,16 +2752,51 @@ function applyRoute() {
     route = ROUTES[0];
     try { history.replaceState(null, '', baseUrl() + '#/'); } catch (e) { location.hash = '#/'; }
   }
+  const m = route.re.exec(route.name === 'home' ? path : path) || [];
+  let complexId = null, typeCode = null;
+  if (route.name === 'complex') {
+    complexId = (m[1] && complexById(m[1])) ? m[1] : 'osan-hildesheim';
+    if (m[1] !== complexId) {
+      try { history.replaceState(null, '', baseUrl() + '#/complex/' + complexId); } catch (e) { /* noop */ }
+    }
+  } else if (route.name === 'plan' || route.name === 'kitchen') {
+    const c = complexById(m[1]);
+    const t = typeOf(c, m[2]);
+    const ok = !!(c && t && t.hasPlan && (route.name !== 'kitchen' || t.has3d));
+    if (!ok) {
+      const fallback = route.name === 'kitchen' ? OSAN_KITCHEN_ROUTE : planHash('osan-hildesheim', '84B');
+      route = route.name === 'kitchen' ? ROUTES[3] : ROUTES[2];
+      complexId = 'osan-hildesheim'; typeCode = '84B';
+      try { history.replaceState(null, '', baseUrl() + fallback); } catch (e) { location.hash = fallback; }
+    } else {
+      complexId = m[1]; typeCode = m[2];
+    }
+  }
   const name = route.name;
   const changed = name !== activeScreen;
   activeScreen = name;
   screenEls.forEach((s) => s.classList.toggle('on', s.dataset.screen === route.screen));
   document.documentElement.dataset.screen = name;
-  document.title = route.title;
   if (name !== 'kitchen') closeSheets();
-  if (name === 'home') renderHome();
-  if (name === 'complex') renderComplexScreen();
+  if (name === 'home') {
+    document.title = '집스펙 (ZIPSPEC) · 내 아파트 실측·가전 배치 DB';
+    renderHome();
+  }
+  if (name === 'complex') {
+    const c = complexById(complexId) || D.complexes[0];
+    document.title = `${c.name} · 전체 ${c.types.length}타입 · 집스펙 ZIPSPEC`;
+    renderComplexScreen(c.id);
+  }
+  if (name === 'plan') {
+    const c = complexById(complexId);
+    document.title = `${typeCode} 2D 도면 · ${c.name} · 집스펙 ZIPSPEC`;
+    renderPlanScreen(c.id, typeCode);
+  }
   if (name === 'kitchen') {
+    kitchenCtx.complexId = complexId; kitchenCtx.typeCode = typeCode;
+    const c = complexById(complexId);
+    document.title = `${c.name} ${typeCode} 주방 3D · 집스펙 ZIPSPEC`;
+    applyKitchenChrome();
     if ([...query.keys()].length) applyShareQuery(query);
     requestAnimationFrame(() => {
       resize();
@@ -2626,7 +2808,10 @@ function applyRoute() {
   if (changed) {
     const sc = document.querySelector('.screen.on');
     if (sc) sc.scrollTop = 0;
-    trackEvent('screen_view', { screen_name: name });
+    const params = { screen_name: name };
+    if (complexId) params.complex_id = complexId;
+    if (typeCode) params.unit_type = typeCode;
+    trackEvent('screen_view', params);
   }
 }
 
@@ -2652,7 +2837,7 @@ if (homeEmptyReqEl) {
 }
 const btnBack2DEl = $('#btnBack2D');
 if (btnBack2DEl) {
-  btnBack2DEl.addEventListener('click', () => { closeSheets(); navigate('#/plan/osan-hildesheim/84B'); });
+  btnBack2DEl.addEventListener('click', () => { closeSheets(); navigate(planHash(kitchenCtx.complexId, kitchenCtx.typeCode)); });
 }
 const reqSubmitEl = $('#reqSubmit');
 if (reqSubmitEl) reqSubmitEl.addEventListener('click', submitRequest);
@@ -2837,6 +3022,7 @@ window.IPJUFIT = {
 initAnalytics();
 initTextures();
 resolveInitialRoute();
+snapshotOsanPlan();
 build();
 applyRoute();
 resize();
