@@ -503,7 +503,7 @@
     </div>
   </section>
 
-  <!-- 요청 접수 (타입 · 핀 · 단지 추가) — 서버 연결 전: 이 기기에 기록 + 내용 복사 -->
+  <!-- 요청 시트 (타입 · 핀 · 단지 추가) -->
   <section class="sheet" id="requestSheet" aria-hidden="true" aria-label="요청 접수">
     <div class="sheet-grab"></div>
     <header class="sheet-head">
@@ -517,19 +517,13 @@
     </header>
     <div class="req-body">
       <div class="req-target" id="reqTarget"></div>
-      <div class="req-info">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
-        <span>아직 서버 연결 전 · 아래 버튼을 누르면 <b>이 기기에 기록</b>돼요. 기록한 요청은 <b>요청 내용 복사</b>로 단톡방·커뮤니티에 바로 남길 수 있어요.</span>
-      </div>
       <label class="req-memo-l" for="reqMemo">한 줄 메모 (선택)</label>
-      <textarea id="reqMemo" rows="2" maxlength="140" placeholder="예: 103동 84B예요 / 84A 도면도 궁금해요"></textarea>
+      <textarea id="reqMemo" rows="2" maxlength="140" placeholder="예: 동·호수 또는 궁금한 점"></textarea>
       <div class="req-actions">
-        <button class="btn primary" id="reqSubmit" type="button">요청 기록하기</button>
-        <button class="btn" id="reqCopy" type="button">요청 내용 복사</button>
+        <button class="btn primary" id="reqSubmit" type="button">요청 보내기</button>
       </div>
       <div class="req-result" id="reqResult" hidden></div>
     </div>
-    <footer class="sheet-note">기록은 이 브라우저에만 저장돼요 (localStorage) · 서버·설문 연결 시 자동 전송으로 바뀝니다</footer>
   </section>
 
   <!-- 토스트 -->

@@ -2385,19 +2385,11 @@ function renderComplexScreen() {
     </div>`;
   }).join('');
   refreshDdays();
-  syncRequestedTypes(c.id);
 }
 
-/* ─────────────── REQUEST SHEET — 서버 연결 전: localStorage + 복사 + 훅 ─────────────── */
-const REQ_KEY = 'zipspec.requests.v1';
+/* ─────────────── REQUEST SHEET — GA4 request_submit + Google Form prefill ─────────────── */
 let reqCtx = null;
 
-function loadRequests() {
-  try { const v = JSON.parse(localStorage.getItem(REQ_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
-}
-function saveRequests(arr) {
-  try { localStorage.setItem(REQ_KEY, JSON.stringify(arr)); return true; } catch (e) { return false; }
-}
 function requestCtxFromEl(el) {
   const ds = el.dataset || {};
   const kind = ds.request;
@@ -2447,13 +2439,6 @@ function requestCtxFromEl(el) {
     track: { request_kind: 'complex_add' },
   };
 }
-function requestText(ctx, memo) {
-  const lines = ['[집스펙 ZIPSPEC 요청]'];
-  lines.push(`· ${ctx.summary}`);
-  if (memo) lines.push(`· 메모: ${memo}`);
-  lines.push(`· 링크: ${baseUrl()}#/`);
-  return lines.join('\n');
-}
 function openRequest(ctx) {
   if (!ctx) return;
   reqCtx = ctx;
@@ -2465,56 +2450,31 @@ function openRequest(ctx) {
   }
   const memo = $('#reqMemo'); if (memo) memo.value = '';
   const res = $('#reqResult'); if (res) { res.hidden = true; res.innerHTML = ''; }
-  const btn = $('#reqSubmit');
-  if (btn) { btn.disabled = false; btn.textContent = ZIPSEC_CONFIG.GOOGLE_FORM_URL ? '요청 보내기' : '요청 기록하기'; }
-  const copyBtn = $('#reqCopy'); if (copyBtn) delete copyBtn.dataset.text;
   openSheet('request');
 }
 function submitRequest() {
   if (!reqCtx) return;
   const memo = (($('#reqMemo') && $('#reqMemo').value) || '').trim();
-  const arr = loadRequests();
-  const count = arr.filter((r) => r.key === reqCtx.key).length + 1;
-  arr.push({ key: reqCtx.key, kind: reqCtx.kind, summary: reqCtx.summary, memo, at: new Date().toISOString() });
-  const stored = saveRequests(arr);
   trackEvent('request_submit', Object.assign({ request_key: reqCtx.key, request_summary: reqCtx.summary, memo_length: memo.length }, reqCtx.track || {}));
   const form = ZIPSEC_CONFIG.GOOGLE_FORM_URL;
+  let opened = false;
   if (form) {
     try {
       const u = new URL(form);
       if (ZIPSEC_CONFIG.GOOGLE_FORM_ENTRY_TYPE) u.searchParams.set(ZIPSEC_CONFIG.GOOGLE_FORM_ENTRY_TYPE, reqCtx.summary);
       if (ZIPSEC_CONFIG.GOOGLE_FORM_ENTRY_MEMO && memo) u.searchParams.set(ZIPSEC_CONFIG.GOOGLE_FORM_ENTRY_MEMO, memo);
       window.open(u.toString(), '_blank', 'noopener');
-    } catch (e) { /* 잘못된 URL이면 기록만 */ }
+      opened = true;
+    } catch (e) { /* 잘못된 URL이면 이동 없음 */ }
   }
   const res = $('#reqResult');
   if (res) {
     res.hidden = false;
-    res.innerHTML = `<b>${stored ? '이 기기에 기록됐어요' : '이 브라우저에는 저장이 막혀 있어요'}</b> · 같은 요청 <b>${count}번째</b><br>`
-      + `<span>아직 운영자에게 자동 전달되진 않아요. <b>요청 내용 복사</b>를 눌러 단톡방·커뮤니티에 남겨 주시면 도면 작업 순서에 반영돼요.</span>`;
+    res.innerHTML = opened
+      ? '<b>요청 양식을 새 창에서 열었어요.</b><br><span>양식을 제출하면 접수돼요.</span>'
+      : '<b>요청을 보낼 수 없어요.</b><br><span>잠시 후 다시 시도해 주세요.</span>';
   }
-  const btn = $('#reqSubmit'); if (btn) { btn.textContent = stored ? '기록됨 ✓' : '저장 실패'; btn.disabled = true; }
-  const copyBtn = $('#reqCopy'); if (copyBtn) copyBtn.dataset.text = requestText(reqCtx, memo);
-  toast('요청을 기록했어요');
-  syncRequestedTypes();
-}
-async function copyRequest() {
-  if (!reqCtx) return;
-  const memo = (($('#reqMemo') && $('#reqMemo').value) || '').trim();
-  const copyBtn = $('#reqCopy');
-  const text = (copyBtn && copyBtn.dataset.text) || requestText(reqCtx, memo);
-  const ok = await copyToClipboard(text);
-  toast(ok ? '요청 내용을 복사했어요 · 단톡방에 붙여넣어 주세요' : '복사 권한이 없어요 · 요청 내용을 길게 눌러 복사해 주세요', 1900);
-}
-function syncRequestedTypes(complexId) {
-  const arr = loadRequests();
-  $$('.ty-req').forEach((btn) => {
-    const cid = btn.dataset.reqComplexId || 'osan-hildesheim';
-    if (complexId && cid !== complexId) return;
-    const key = `type:${cid}:${btn.dataset.reqType}`;
-    const n = arr.filter((r) => r.key === key).length;
-    if (n > 0) { btn.classList.add('done'); btn.textContent = `요청됨 ${n}`; }
-  });
+  toast(opened ? '요청 양식을 열었어요' : '요청을 보낼 수 없어요');
 }
 
 /* ─────────────── ROUTER ─────────────── */
@@ -2613,10 +2573,8 @@ const btnBack2DEl = $('#btnBack2D');
 if (btnBack2DEl) {
   btnBack2DEl.addEventListener('click', () => { closeSheets(); navigate('#/plan/osan-hildesheim/84B'); });
 }
-const reqSubmitEl = $('#reqSubmit'), reqCopyEl = $('#reqCopy'), reqMemoEl = $('#reqMemo');
+const reqSubmitEl = $('#reqSubmit');
 if (reqSubmitEl) reqSubmitEl.addEventListener('click', submitRequest);
-if (reqCopyEl) reqCopyEl.addEventListener('click', copyRequest);
-if (reqMemoEl) reqMemoEl.addEventListener('input', () => { if (reqSubmitEl && reqSubmitEl.disabled) { reqSubmitEl.disabled = false; reqSubmitEl.textContent = '요청 다시 기록'; } });
 
 document.addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]');
@@ -2750,7 +2708,6 @@ window.IPJUFIT = {
   applyShareQuery,
   openRequest,
   submitRequest,
-  loadRequests,
   trackEvent,
   ddayDays,
   screen: () => activeScreen,
